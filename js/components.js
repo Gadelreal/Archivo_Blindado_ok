@@ -313,6 +313,8 @@ class DownloadDropdown extends HTMLElement {
                 parsed = '<p>' + parsed.replace(/\n\n/g, '</p><p>') + '</p>';
                 // Single newline to br
                 parsed = parsed.replace(/\n/g, '<br>');
+                // Descripciones de escena en letra pequeña
+                parsed = parsed.replace(/<p>\^\^/g, '<p style="font-family: \'Arial Narrow\', sans-serif; font-size: 10pt;">');
                 return parsed;
             };
 

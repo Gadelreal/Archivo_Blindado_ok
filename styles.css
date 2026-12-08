@@ -2972,3 +2972,10 @@ issue-selector {
   font-weight: bold;
   transition: all 0.2s ease;
 }
+
+/* Descripciones de escena: letra pequeña y estrecha, como en el impreso */
+.art-paragraph.art-acotacion {
+  font-family: var(--font-nav);
+  font-size: 0.82em;
+  line-height: 1.35;
+}

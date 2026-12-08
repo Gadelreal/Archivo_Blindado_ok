@@ -7,6 +7,8 @@ let pubData = null;
 let artData = null;
 
 async function switchIssue(targetId, updateHistory = true) {
+    if (!pubData) return;
+
     const mural = document.querySelector('.mural-wrapper');
     if (mural) {
         mural.classList.add('fade-out');
@@ -110,19 +112,6 @@ window.addEventListener('popstate', (e) => {
     const targetId = (state && state.id) || new URLSearchParams(window.location.search).get('id') || 'N_Refractor_01';
     if (pubData) {
         switchIssue(targetId, false);
-    }
-});
-
-// Interceptar clics en el selector de números para usar SPA
-document.addEventListener('click', (e) => {
-    const item = e.target.closest('.issue-item');
-    if (item) {
-        e.preventDefault();
-        const url = new URL(item.href, window.location.href);
-        const nextId = url.searchParams.get('id');
-        if (nextId && pubData) {
-            switchIssue(nextId);
-        }
     }
 });
 
@@ -350,7 +339,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 }
 
                 let signatureHtml = '';
-                if (art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
+                if (!art.sin_firma && art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
                     if (strNum === '01' && index === 0 && i === 0 && authorName === 'Victor Nero') {
                         signatureHtml += '<p class="art-signature-intro">por los refractarios,</p>';
                     }
@@ -374,7 +363,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                             ${bodyContent.split('\n\n').map(p => {
                                 const cleanP = p.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                                                  .replace(/\*(.*?)\*/g, '<em>$1</em>');
-                                return `<p class="art-paragraph">${cleanP}</p>`;
+                                return cleanP.startsWith('^^') ? `<p class="art-paragraph art-acotacion">${cleanP.slice(2)}</p>` : `<p class="art-paragraph">${cleanP}</p>`;
                             }).join('')}
                         </div>
                         <div class="art-signature">

@@ -11,10 +11,10 @@
     "nombre_publicacion": "REFRACTOR",
     "numeros_procesados": 5,
     "paginas_procesadas": 18,
-    "autores_registrados": 38,
-    "articulos_extraidos": 56,
+    "autores_registrados": 39,
+    "articulos_extraidos": 57,
     "artefactos_registrados": 1,
-    "fecha_actualizacion": "25 de junio de 2026"
+    "fecha_actualizacion": "8 de diciembre de 2026"
   },
   "autores": [
     {
@@ -168,6 +168,10 @@
     {
       "id": "AU_El_Caballero_M_Sem",
       "nombre": "El Caballero M. SEM"
+    },
+    {
+      "id": "AU_Guy_Debord",
+      "nombre": "Guy Debord"
     }
   ],
   "ejemplares": [
@@ -242,6 +246,7 @@
         "AU_Javier_Memba",
         "AU_Pedro_G_Romero",
         "AU_Koldo_Artieda",
+        "AU_Guy_Debord",
         "AU_Donald_K",
         "AU_Ricardo_Flores_Magon",
         "AU_ZRZ"
@@ -373,7 +378,7 @@
       "precio": "400 pts.",
       "tirada": "",
       "tamaño": "420 x 594 mm.",
-      "peso_pdf": "",
+      "peso_pdf": "17.85 MB",
       "peso_pdf_texto": "",
       "lista_paginas": [
         {
