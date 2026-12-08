@@ -799,99 +799,52 @@ class PdfViewer extends HTMLElement {
         window.addEventListener('mousemove', this._moveDragging);
 
         // --- Touch Support (Pan & Pinch-to-Zoom combined) ---
-        let initialDistance = null;
-        let initialScale = null;
-        let currentPinchScale = 1.0;
+        let pinch = null;
+        const pinchPoint = (e) => ({
+            x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+            y: (e.touches[0].clientY + e.touches[1].clientY) / 2,
+            distance: Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
+        });
 
         this.canvasContainer.addEventListener('touchstart', (e) => {
             if (e.touches.length === 1) {
                 this._startDragging(e);
             } else if (e.touches.length === 2 && this.modal.classList.contains('is-open')) {
                 isDragging = false;
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                initialDistance = Math.hypot(dx, dy);
-                initialScale = this.scale;
-                currentPinchScale = 1.0;
-                
-                // Save initial wrapper sizes to dynamically scale CSS boxes during pinch
-                const wrappers = this.pagesContainer.querySelectorAll('.pdf-page-wrapper');
-                this._initialWrapperSizes = Array.from(wrappers).map(wrapper => ({
-                    element: wrapper,
-                    width: parseFloat(wrapper.style.width) || wrapper.clientWidth,
-                    height: parseFloat(wrapper.style.minHeight) || wrapper.clientHeight
-                }));
+                const start = pinchPoint(e);
+                const box = this.pagesContainer.getBoundingClientRect();
+                pinch = { start, factor: 1, x: start.x, y: start.y, anchor: this.getAnchor(start.x, start.y) };
+                this.pagesContainer.style.transformOrigin = `${start.x - box.left}px ${start.y - box.top}px`;
             }
         }, { passive: false });
 
         this.canvasContainer.addEventListener('touchmove', (e) => {
             if (e.touches.length === 1 && isDragging) {
                 this._moveDragging(e);
-            } else if (e.touches.length === 2 && initialDistance !== null && this.modal.classList.contains('is-open')) {
+            } else if (e.touches.length === 2 && pinch) {
                 e.preventDefault(); // Detiene el pinch-zoom nativo del navegador
-                const dx = e.touches[0].clientX - e.touches[1].clientX;
-                const dy = e.touches[0].clientY - e.touches[1].clientY;
-                const currentDistance = Math.hypot(dx, dy);
-                
-                currentPinchScale = currentDistance / initialDistance;
-                let potentialScale = initialScale * currentPinchScale;
-                
-                let actualFactor = currentPinchScale;
-                if (potentialScale > 2.0) actualFactor = 2.0 / initialScale;
-                if (potentialScale < 0.4) actualFactor = 0.4 / initialScale;
-                
-                // Temporarily scale each wrapper's CSS dimensions to update container overflow bounds perfectly
-                if (this._initialWrapperSizes) {
-                    this._initialWrapperSizes.forEach(size => {
-                        size.element.style.width = `${size.width * actualFactor}px`;
-                        size.element.style.minHeight = `${size.height * actualFactor}px`;
-                        const media = size.element.querySelector('canvas, img');
-                        if (media) {
-                            media.style.width = `${size.width * actualFactor}px`;
-                            media.style.height = `${size.height * actualFactor}px`;
-                        }
-                    });
-                }
+                const now = pinchPoint(e);
+                const target = this.clampScale(this.scale * now.distance / pinch.start.distance);
+                pinch.factor = target / this.scale;
+                pinch.x = now.x;
+                pinch.y = now.y;
+                this.pagesContainer.style.transform =
+                    `translate(${now.x - pinch.start.x}px, ${now.y - pinch.start.y}px) scale(${pinch.factor})`;
             }
         }, { passive: false });
 
-        this.canvasContainer.addEventListener('touchend', (e) => {
-            if (initialDistance !== null && e.touches.length < 2) {
-                initialDistance = null;
-                
-                let newScale = initialScale * currentPinchScale;
-                if (newScale > 2.0) newScale = 2.0;
-                if (newScale < 0.4) newScale = 0.4;
-                
-                // Clear CSS sizing overrides so standard renderAllPages layout sets clean dimensions
-                if (this._initialWrapperSizes) {
-                    this._initialWrapperSizes.forEach(size => {
-                        const media = size.element.querySelector('canvas, img');
-                        if (media) {
-                            media.style.width = '';
-                            media.style.height = '';
-                        }
-                    });
-                    this._initialWrapperSizes = null;
-                }
-                
-                if (Math.abs(newScale - this.scale) > 0.05) {
-                    this.scale = newScale;
-                    if (this.isImage) {
-                        this.renderImagePage(this.currentPdfUrl);
-                    } else {
-                        this.renderAllPages(this.pageNum);
-                    }
-                } else {
-                    if (this.isImage) {
-                        this.renderImagePage(this.currentPdfUrl);
-                    } else {
-                        this.renderAllPages(this.pageNum);
-                    }
-                }
+        const endPinch = (e) => {
+            if (pinch && e.touches.length < 2) {
+                const { factor, anchor, x, y } = pinch;
+                pinch = null;
+                this.pagesContainer.style.transform = '';
+                this.pagesContainer.style.transformOrigin = '';
+                this.setZoom(this.scale * factor, x, y, anchor);
             }
             this._stopDragging();
-        });
+        };
+        this.canvasContainer.addEventListener('touchend', endPinch);
+        this.canvasContainer.addEventListener('touchcancel', endPinch);
 
         // --- Wheel Zoom (Ctrl + Wheel) ---
         this.canvasContainer.addEventListener('wheel', (e) => {
@@ -900,8 +853,7 @@ class PdfViewer extends HTMLElement {
             // Allow normal vertical scrolling, zoom only when holding the Ctrl key
             if (e.ctrlKey) {
                 e.preventDefault();
-                if (e.deltaY < 0) this.onZoomIn();
-                else this.onZoomOut();
+                this.setZoom(this.scale + (e.deltaY < 0 ? 0.2 : -0.2), e.clientX, e.clientY);
             }
         }, { passive: false });
 
@@ -1143,89 +1095,172 @@ class PdfViewer extends HTMLElement {
     }
 
     async renderAllPages(initialPage = 1) {
+        this.cancelRender();
         this.pagesContainer.innerHTML = '';
-        this.renderTasks.forEach(t => t.cancel());
-        this.renderTasks = [];
+        const token = this.renderToken;
 
-        // 1. Get first page to calculate scale and dimensions
-        const firstPage = await this.pdfDoc.getPage(1);
-        const unscaledViewport = firstPage.getViewport({scale: 1.0});
-        
-        if (!this.initialScaleCalculated) {
-            let safeWidth = this.canvasContainer.clientWidth - 80;
-            if (!safeWidth || safeWidth <= 0) safeWidth = window.innerWidth - 80;
-            
-            if (safeWidth > 0 && safeWidth < unscaledViewport.width) {
-                this.scale = safeWidth / unscaledViewport.width;
-            } else {
-                this.scale = 1.0;
-            }
-            this.initialScaleCalculated = true;
-        }
-
-        const viewport1 = firstPage.getViewport({scale: this.scale});
-        const estHeight = viewport1.height;
-
-        // 2. Create ALL wrappers immediately with estimated height
+        // 1. Tamaño real de cada página (sin dibujar todavía)
+        const pages = [];
         for (let i = 1; i <= this.pdfDoc.numPages; i++) {
+            const page = await this.pdfDoc.getPage(i);
+            pages.push(page.getViewport({scale: 1.0}));
+        }
+        if (token !== this.renderToken) return;
+
+        // 2. Huecos para todas las páginas
+        pages.forEach((size, index) => {
             const wrapper = document.createElement('div');
             wrapper.className = 'pdf-page-wrapper';
-            wrapper.setAttribute('data-page-num', i);
-            wrapper.style.minHeight = `${estHeight}px`;
-            wrapper.style.width = `${viewport1.width}px`;
+            wrapper.setAttribute('data-page-num', index + 1);
+            wrapper.dataset.w = size.width;
+            wrapper.dataset.h = size.height;
             this.pagesContainer.appendChild(wrapper);
-        }
+        });
 
-        // 3. Scroll immediately to target page (behavior 'auto' for direct jump)
+        if (!this.initialScaleCalculated) {
+            this.scale = this.fitScale();
+            this.initialScaleCalculated = true;
+        }
+        this.resizePages();
+
+        // 3. Ir a la página pedida y dibujar
         if (initialPage > 1) {
             this.scrollToPage(initialPage, 'auto');
         } else {
             this.canvasContainer.scrollTop = 0;
         }
-
-        // 4. Start rendering loop (we don't await the whole thing if we want to show the first page fast)
-        // But for consistency with current code, we await each page render
-        for (let i = 1; i <= this.pdfDoc.numPages; i++) {
-            const wrapper = this.pagesContainer.querySelector(`[data-page-num="${i}"]`);
-            const canvas = document.createElement('canvas');
-            wrapper.appendChild(canvas);
-
-            const page = await this.pdfDoc.getPage(i);
-            const viewport = page.getViewport({scale: this.scale});
-            
-            // Adjust wrapper height if the actual page differs from page 1
-            wrapper.style.minHeight = `${viewport.height}px`;
-            wrapper.style.width = `${viewport.width}px`;
-            
-            // Nitidez: dibujar con la densidad real de la pantalla (móviles: 2 o 3 píxeles por punto).
-            // Con tope de píxeles por documento para no agotar la memoria del teléfono.
-            const maxPixels = Math.min(6e6, 48e6 / this.pdfDoc.numPages);
-            const density = Math.max(1, Math.min(window.devicePixelRatio || 1,
-                Math.sqrt(maxPixels / (viewport.width * viewport.height))));
-
-            canvas.height = Math.floor(viewport.height * density);
-            canvas.width = Math.floor(viewport.width * density);
-            canvas.style.width = `${viewport.width}px`;
-
-            const renderContext = {
-                canvasContext: canvas.getContext('2d'),
-                viewport: viewport,
-                transform: [density, 0, 0, density, 0, 0]
-            };
-            const renderTask = page.render(renderContext);
-            this.renderTasks.push(renderTask);
-            
-            // Optional: await renderTask.promise if you want sequential loading
-            // Currently they start rendering as canvases are created
-        }
-        
+        this.pageNum = Math.min(Math.max(initialPage, 1), pages.length);
+        this.querySelector('#page_num').textContent = this.pageNum;
+        this.drawPages();
         this.updateZoomDisplay();
+    }
+
+    cancelRender() {
+        this.renderToken = (this.renderToken || 0) + 1;
+        this.renderTasks.forEach(t => t.cancel());
+        this.renderTasks = [];
+    }
+
+    async drawPages() {
+        this.cancelRender();
+        const token = this.renderToken;
+        const wrappers = Array.from(this.pagesContainer.querySelectorAll('.pdf-page-wrapper'));
+        const current = this.pageNum || 1;
+        wrappers.sort((a, b) => Math.abs(a.dataset.pageNum - current) - Math.abs(b.dataset.pageNum - current));
+
+        for (const wrapper of wrappers) {
+            try {
+                const page = await this.pdfDoc.getPage(Number(wrapper.dataset.pageNum));
+                if (token !== this.renderToken) return;
+                const viewport = page.getViewport({scale: this.scale});
+
+                // Nitidez: dibujar con la densidad real de la pantalla (móviles: 2 o 3 píxeles por punto).
+                // Con tope de píxeles por documento para no agotar la memoria del teléfono.
+                const maxPixels = Math.min(6e6, 48e6 / this.pdfDoc.numPages);
+                const density = Math.max(1, Math.min(window.devicePixelRatio || 1,
+                    Math.sqrt(maxPixels / (viewport.width * viewport.height))));
+
+                const canvas = document.createElement('canvas');
+                canvas.height = Math.floor(viewport.height * density);
+                canvas.width = Math.floor(viewport.width * density);
+                canvas.style.width = `${viewport.width}px`;
+
+                // Si no hay nada que enseñar, se dibuja a la vista; si lo hay, se cambia al terminar
+                const old = wrapper.querySelector('canvas');
+                if (!old) wrapper.appendChild(canvas);
+
+                const task = page.render({
+                    canvasContext: canvas.getContext('2d'),
+                    viewport: viewport,
+                    transform: [density, 0, 0, density, 0, 0]
+                });
+                this.renderTasks.push(task);
+                await task.promise;
+                if (token !== this.renderToken) return;
+
+                if (old) {
+                    wrapper.replaceChild(canvas, old);
+                    old.width = old.height = 0; // libera memoria
+                }
+                canvas.dataset.ready = '1';
+            } catch (error) {
+                if (error && error.name === 'RenderingCancelledException') return;
+                console.error('Error al dibujar la página:', error);
+            }
+        }
+    }
+
+    // --- Zoom ---
+    fitScale() {
+        const first = this.pagesContainer.querySelector('.pdf-page-wrapper');
+        if (!first) return 1.0;
+        let safeWidth = this.canvasContainer.clientWidth - 80;
+        if (!safeWidth || safeWidth <= 0) safeWidth = window.innerWidth - 80;
+        const width = Number(first.dataset.w);
+        return (safeWidth > 0 && safeWidth < width) ? safeWidth / width : 1.0;
+    }
+
+    clampScale(scale) {
+        // El mínimo nunca es mayor que la vista de página completa de esta pantalla
+        return Math.min(2.0, Math.max(Math.min(0.4, this.fitScale()), scale));
+    }
+
+    resizePages() {
+        this.pagesContainer.querySelectorAll('.pdf-page-wrapper').forEach(wrapper => {
+            const width = wrapper.dataset.w * this.scale;
+            const height = wrapper.dataset.h * this.scale;
+            wrapper.style.width = `${width}px`;
+            wrapper.style.minHeight = `${height}px`;
+            const canvas = wrapper.querySelector('canvas');
+            if (canvas) canvas.style.width = `${width}px`;
+        });
+    }
+
+    // Punto del documento que está bajo unas coordenadas de la pantalla
+    getAnchor(x, y) {
+        const wrappers = Array.from(this.pagesContainer.querySelectorAll('.pdf-page-wrapper'));
+        if (!wrappers.length) return null;
+        const wrapper = wrappers.find(w => w.getBoundingClientRect().bottom >= y) || wrappers[wrappers.length - 1];
+        const rect = wrapper.getBoundingClientRect();
+        return { wrapper, fx: (x - rect.left) / rect.width, fy: (y - rect.top) / rect.height };
+    }
+
+    setZoom(newScale, x, y, anchor) {
+        const scale = this.clampScale(newScale);
+        const box = this.canvasContainer.getBoundingClientRect();
+        if (x === undefined) {
+            x = box.left + box.width / 2;
+            y = box.top + box.height / 2;
+        }
+        anchor = anchor || this.getAnchor(x, y);
+        if (!anchor) return;
+        const changed = Math.abs(scale - this.scale) > 0.005;
+
+        // La imagen actual se estira al instante, sin pantalla en blanco
+        if (changed) {
+            this.scale = scale;
+            this.resizePages();
+        }
+
+        const rect = anchor.wrapper.getBoundingClientRect();
+        this.canvasContainer.scrollLeft += rect.left + anchor.fx * rect.width - x;
+        this.canvasContainer.scrollTop += rect.top + anchor.fy * rect.height - y;
+
+        this.updateZoomDisplay();
+
+        // Redibujar nítido solo si el zoom ha cambiado (las imágenes no lo necesitan)
+        if (changed && !this.isImage) {
+            clearTimeout(this._drawTimer);
+            this.cancelRender();
+            this._drawTimer = setTimeout(() => this.drawPages(), 150);
+        }
     }
 
     close() {
         this.modal.classList.remove('is-open');
         window.removeEventListener('keydown', this._keyHandler);
-        this.renderTasks.forEach(t => t.cancel());
+        clearTimeout(this._drawTimer);
+        this.cancelRender();
 
         document.body.style.position = '';
         document.body.style.top = '';
@@ -1236,34 +1271,15 @@ class PdfViewer extends HTMLElement {
     }
 
     onZoomIn() {
-        if (this.scale >= 2.0) return;
-        this.scale += 0.2;
-        if (this.scale > 2.0) this.scale = 2.0;
-        if (this.isImage) {
-            this.renderImagePage(this.currentPdfUrl);
-        } else {
-            this.renderAllPages(this.pageNum);
-        }
+        this.setZoom(this.scale + 0.2);
     }
 
     onZoomOut() {
-        if (this.scale <= 0.4) return;
-        this.scale -= 0.2;
-        if (this.scale < 0.4) this.scale = 0.4;
-        if (this.isImage) {
-            this.renderImagePage(this.currentPdfUrl);
-        } else {
-            this.renderAllPages(this.pageNum);
-        }
+        this.setZoom(this.scale - 0.2);
     }
 
     onZoomReset() {
-        this.initialScaleCalculated = false;
-        if (this.isImage) {
-            this.renderImagePage(this.currentPdfUrl);
-        } else {
-            this.renderAllPages(this.pageNum);
-        }
+        this.setZoom(this.fitScale());
     }
 
     updateZoomDisplay() {
@@ -1273,9 +1289,8 @@ class PdfViewer extends HTMLElement {
     }
 
     async renderImagePage(url) {
+        this.cancelRender();
         this.pagesContainer.innerHTML = '';
-        this.renderTasks.forEach(t => t.cancel());
-        this.renderTasks = [];
 
         const img = new Image();
         img.src = url;
@@ -1287,26 +1302,11 @@ class PdfViewer extends HTMLElement {
         const unscaledWidth = img.naturalWidth;
         const unscaledHeight = img.naturalHeight;
 
-        if (!this.initialScaleCalculated) {
-            let safeWidth = this.canvasContainer.clientWidth - 80;
-            if (!safeWidth || safeWidth <= 0) safeWidth = window.innerWidth - 80;
-
-            if (safeWidth > 0 && safeWidth < unscaledWidth) {
-                this.scale = safeWidth / unscaledWidth;
-            } else {
-                this.scale = 1.0;
-            }
-            this.initialScaleCalculated = true;
-        }
-
-        const width = unscaledWidth * this.scale;
-        const height = unscaledHeight * this.scale;
-
         const wrapper = document.createElement('div');
         wrapper.className = 'pdf-page-wrapper';
         wrapper.setAttribute('data-page-num', 1);
-        wrapper.style.minHeight = `${height}px`;
-        wrapper.style.width = `${width}px`;
+        wrapper.dataset.w = unscaledWidth;
+        wrapper.dataset.h = unscaledHeight;
 
         const displayImg = document.createElement('img');
         displayImg.src = url;
@@ -1316,6 +1316,12 @@ class PdfViewer extends HTMLElement {
         
         wrapper.appendChild(displayImg);
         this.pagesContainer.appendChild(wrapper);
+
+        if (!this.initialScaleCalculated) {
+            this.scale = this.fitScale();
+            this.initialScaleCalculated = true;
+        }
+        this.resizePages();
 
         this.canvasContainer.scrollTop = 0;
         this.updateZoomDisplay();
