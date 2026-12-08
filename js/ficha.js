@@ -134,7 +134,7 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
     canonical.href = issueUrl;
     document.querySelector('meta[property="og:url"]')?.setAttribute('content', issueUrl);
     document.querySelector('meta[name="description"]')?.setAttribute('content',
-        `Refractor Nº ${ejemplar.numero} (${ejemplar.fecha_publicacion}). Lee y descarga este número del boletín anarquista en Archivo Blindado.`);
+        `Refractor Nº ${ejemplar.numero} (${ejemplar.fecha_publicacion}). Lee y descarga este número del fanzine anarquista en Archivo Blindado.`);
 
     // Portada principal
     const mainCoverImg = document.getElementById('mainCoverImg');
