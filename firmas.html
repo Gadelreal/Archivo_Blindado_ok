@@ -413,6 +413,9 @@
                             signatureHtml += `<p class="art-signature-date">${date}</p>`;
                         }
 
+                        // La firma ya va en el texto, como en el impreso
+                        if (art.id === 'A_R_1_1_el_partido_del_diablo') signatureHtml = '';
+
                         articlesHtml += `
                             <article class="pub-article">
                                 <h3 class="art-title">${art.titulo}</h3>
