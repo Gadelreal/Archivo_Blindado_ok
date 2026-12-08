@@ -824,7 +824,7 @@ app-header.is-menu-open .tape-02-mobile {
     top: 180px;
     left: 32px;
     right: 32px;
-    bottom: 64px;
+    height: calc(100dvh - 180px - 64px);
     background-image: url('./images/Navigation_Bg_Image.jpg');
     background-repeat: no-repeat;
     background-size: cover;
@@ -905,9 +905,10 @@ app-header.is-menu-open .tape-02-mobile {
   .tape-03 {
     display: block;
     position: fixed;
-    bottom: 0;
+    /* Se mide con 100dvh, igual que el fondo rojo: en Android, bottom: 0 puede quedar fuera de pantalla */
+    top: 100dvh;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translate(-50%, -100%);
     z-index: 100;
     width: auto;
     max-width: 80%;
@@ -968,10 +969,12 @@ app-header.is-menu-open .tape-02-mobile {
     left: 24px;
     right: 24px;
     top: 100px;
+    height: calc(100dvh - 100px - 64px);
   }
 
   app-header.scrolled .tablet-menu-bg {
     top: 80px;
+    height: calc(100dvh - 80px - 64px);
   }
 
   .tablet-nav-content {
@@ -994,10 +997,6 @@ app-header.is-menu-open .tape-02-mobile {
 
   .tape-02 {
     display: none;
-  }
-
-  .tape-03 {
-    bottom: 0;
   }
 
   .tape-02-mobile {
