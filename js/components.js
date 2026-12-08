@@ -1197,12 +1197,20 @@ class PdfViewer extends HTMLElement {
             wrapper.style.minHeight = `${viewport.height}px`;
             wrapper.style.width = `${viewport.width}px`;
             
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
+            // Nitidez: dibujar con la densidad real de la pantalla (móviles: 2 o 3 píxeles por punto).
+            // Con tope de píxeles por documento para no agotar la memoria del teléfono.
+            const maxPixels = Math.min(6e6, 48e6 / this.pdfDoc.numPages);
+            const density = Math.max(1, Math.min(window.devicePixelRatio || 1,
+                Math.sqrt(maxPixels / (viewport.width * viewport.height))));
+
+            canvas.height = Math.floor(viewport.height * density);
+            canvas.width = Math.floor(viewport.width * density);
+            canvas.style.width = `${viewport.width}px`;
 
             const renderContext = {
                 canvasContext: canvas.getContext('2d'),
-                viewport: viewport
+                viewport: viewport,
+                transform: [density, 0, 0, density, 0, 0]
             };
             const renderTask = page.render(renderContext);
             this.renderTasks.push(renderTask);
