@@ -123,6 +123,19 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
     const pageTitle = document.getElementById('pageTitle');
     if (pageTitle) pageTitle.textContent = `Archivo Blindado • Refractor • Número ${ejemplar.numero}`;
     
+    // Dirección oficial y descripción propias de cada número (para Google)
+    const issueUrl = `https://archivoblindado.org/ficha_numero.html?id=${ejemplar.id}`;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+        canonical = document.createElement('link');
+        canonical.rel = 'canonical';
+        document.head.appendChild(canonical);
+    }
+    canonical.href = issueUrl;
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content', issueUrl);
+    document.querySelector('meta[name="description"]')?.setAttribute('content',
+        `Refractor Nº ${ejemplar.numero} (${ejemplar.fecha_publicacion}). Lee y descarga este número del boletín anarquista en Archivo Blindado.`);
+
     // Portada principal
     const mainCoverImg = document.getElementById('mainCoverImg');
     if (mainCoverImg) {
