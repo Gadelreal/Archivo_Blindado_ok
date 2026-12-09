@@ -425,7 +425,6 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 articlesHtml += `
                     <article class="pub-article">
                         <h3 class="art-title">${art.titulo}</h3>
-                        ${etiquetasNuevas && authorName && art.autor_id ? `<div class="art-authors">${etiquetaAutor(art.autor_id, authorName)}</div>` : ''}
                         ${subtitleHtml}
                         <div class="art-body">
                             ${bodyContent.split('\n\n').map(p => {
@@ -438,6 +437,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                             ${signatureHtml}
                         </div>
                         <div class="art-tag-footer">
+                            ${etiquetasNuevas && authorName && art.autor_id ? etiquetaAutor(art.autor_id, authorName) : ''}
                             <div class="author-tag">Refractor ${strNum}</div>
                             ${authorName && !etiquetasNuevas ? `<div class="author-tag">${authorName}</div>` : ''}
                             <button class="btn-text-red btn-ver-pdf" data-url="${pdfUrl}">
