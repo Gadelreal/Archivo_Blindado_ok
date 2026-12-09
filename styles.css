@@ -2962,3 +2962,32 @@ issue-selector {
 .art-signature-name .author-tag.is-active {
   font-size: 18px;
 }
+
+/* Desplegable «Firmas» (cabecera de la ficha) y etiqueta de autor bajo el título */
+.firmas-menu { position: relative; display: inline-block; }
+.firmas-menu-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border: 1px solid #D0D5DD; border-radius: 4px;
+  background: #FFFFFF; color: #101828; cursor: pointer;
+  font-family: var(--font-base); font-size: 14px; font-weight: 600;
+}
+.firmas-menu-btn:hover { background: #F2F4F7; }
+.firmas-menu-btn:focus-visible { outline: 2px solid var(--text-active, #E30613); outline-offset: 2px; }
+.firmas-menu-list {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 1000;
+  min-width: 240px; max-width: 320px; margin: 0; padding: 8px 0; list-style: none;
+  background: #FFFFFF; border: 1px solid #D0D5DD; border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.15);
+}
+.firmas-menu-list[hidden] { display: none; }
+.firmas-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 8px 16px; font-family: var(--font-base); font-size: 14px; text-decoration: none;
+}
+.firmas-item.is-active { color: #101828; font-weight: 600; cursor: pointer; }
+.firmas-item.is-active:hover { background: #F2F4F7; }
+.firmas-item.is-inert { color: #667085; font-weight: 400; cursor: default; }
+.art-authors { margin: 0 0 24px; }
+@media (max-width: 768px) {
+  .firmas-menu-list { right: auto; left: 0; }
+}

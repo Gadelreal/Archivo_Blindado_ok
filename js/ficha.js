@@ -259,7 +259,41 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
 
     // Tags de autores
     const authorsContainer = document.getElementById('artsAuthors');
-    if (authorsContainer) {
+    if (authorsContainer && etiquetasNuevas) {
+        // Desplegable «Firmas»: autores de este número; primero los activos (con número), luego los inertes
+        authorsContainer.innerHTML = '';
+        const autoresNumero = ejemplar.autores_ids
+            .map(id => pubData.autores.find(a => a.id === id))
+            .filter(Boolean)
+            .map(a => ({ id: a.id, nombre: a.nombre, n: contarArticulos(a.id) }));
+        const activos = autoresNumero.filter(a => a.n >= 2).sort((x, y) => y.n - x.n || x.nombre.localeCompare(y.nombre, 'es'));
+        const inertes = autoresNumero.filter(a => a.n < 2).sort((x, y) => x.nombre.localeCompare(y.nombre, 'es'));
+        const itemsHtml = [
+            ...activos.map(a => `<li><a class="firmas-item is-active" href="firmas.html?autor=${encodeURIComponent(a.id)}" aria-label="Ver los ${a.n} artículos de ${a.nombre} en Firmas">${a.nombre}<span class="author-tag-count" aria-hidden="true">${a.n}</span></a></li>`),
+            ...inertes.map(a => `<li><span class="firmas-item is-inert">${a.nombre}</span></li>`)
+        ].join('');
+        authorsContainer.innerHTML = `
+            <div class="firmas-menu">
+                <button type="button" class="firmas-menu-btn" aria-expanded="false" aria-haspopup="true" aria-controls="firmasMenuList">
+                    Firmas
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <ul class="firmas-menu-list" id="firmasMenuList" hidden>${itemsHtml}</ul>
+            </div>`;
+        const menu = authorsContainer.querySelector('.firmas-menu');
+        const btn = menu.querySelector('.firmas-menu-btn');
+        const list = menu.querySelector('.firmas-menu-list');
+        const cerrar = () => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const abrir = list.hidden;
+            list.hidden = !abrir;
+            btn.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        });
+        list.addEventListener('click', e => e.stopPropagation());
+        document.addEventListener('click', cerrar);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+    } else if (authorsContainer) {
         authorsContainer.innerHTML = '';
         const maxVisible = 6;
         const visibleIds = ejemplar.autores_ids.slice(0, maxVisible);
@@ -368,7 +402,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 }
 
                 let signatureHtml = '';
-                if (!art.sin_firma && art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
+                if (!etiquetasNuevas && !art.sin_firma && art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
                     if (strNum === '01' && index === 0 && i === 0 && authorName === 'Victor Nero') {
                         signatureHtml += '<p class="art-signature-intro">por los refractarios,</p>';
                     }
@@ -391,6 +425,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 articlesHtml += `
                     <article class="pub-article">
                         <h3 class="art-title">${art.titulo}</h3>
+                        ${etiquetasNuevas && authorName && art.autor_id ? `<div class="art-authors">${etiquetaAutor(art.autor_id, authorName)}</div>` : ''}
                         ${subtitleHtml}
                         <div class="art-body">
                             ${bodyContent.split('\n\n').map(p => {
