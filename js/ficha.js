@@ -233,10 +233,12 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
  * Renderiza los acordeones de artículos de la publicación
  */
 function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, viewer) {
-    // PRUEBA: etiquetas de autor activas (2 o más artículos, con número) e inertes (1 artículo).
-    // Solo se aplican a los números de esta lista; para extenderlo a todos, bastará con quitar la comprobación.
-    const NUMEROS_PRUEBA_ETIQUETAS = ['03'];
-    const etiquetasNuevas = NUMEROS_PRUEBA_ETIQUETAS.includes(strNum);
+    // Etiquetas de autor: activas (2 o más artículos, con número) e inertes (1 artículo), y desplegable «Firmas».
+    const etiquetasNuevas = true;
+    // Números cuyo texto ya incluye la firma tal como está impresa: en ellos no se genera firma debajo.
+    // En los demás, la firma se sigue generando desde los datos hasta que se pase al texto como en el impreso.
+    const NUMEROS_FIRMA_EN_EL_TEXTO = ['03'];
+    const firmaEnElTexto = NUMEROS_FIRMA_EN_EL_TEXTO.includes(strNum);
     const contarArticulos = id => allArticles.filter(a => a.autor_id === id).length;
     const etiquetaAutor = (id, nombre) => {
         const n = contarArticulos(id);
@@ -402,16 +404,12 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 }
 
                 let signatureHtml = '';
-                if (!etiquetasNuevas && !art.sin_firma && art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
+                if (!firmaEnElTexto && !art.sin_firma && art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
                     if (strNum === '01' && index === 0 && i === 0 && authorName === 'Victor Nero') {
                         signatureHtml += '<p class="art-signature-intro">por los refractarios,</p>';
                     }
                     if (authorName) {
-                        if (etiquetasNuevas && art.autor_id && contarArticulos(art.autor_id) >= 2) {
-                            signatureHtml += `<p class="art-signature-name">${etiquetaAutor(art.autor_id, authorName)}</p>`;
-                        } else {
-                            signatureHtml += `<p class="art-signature-name"><strong>${authorName}</strong></p>`;
-                        }
+                        signatureHtml += `<p class="art-signature-name"><strong>${authorName}</strong></p>`;
                     }
                     if (place && date) {
                         signatureHtml += `<p class="art-signature-date">${place}. ${date}</p>`;

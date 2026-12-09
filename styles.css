@@ -1793,8 +1793,7 @@ issue-selector {
   }
 }
 
-.tag-num,
-.page-firmas .firma-pill span {
+.tag-num {
   color: #98A2B3;
   font-weight: 500;
 }
@@ -2953,11 +2952,8 @@ issue-selector {
   text-align: center;
 }
 .author-tag.is-inert {
-  padding: 4px 0;
-  border: 0;
-  background: none;
+  cursor: default;
   color: #475467;
-  font-weight: 400;
 }
 
 /* Desplegable «Firmas» (cabecera de la ficha) y etiqueta de autor bajo el título */
@@ -2987,4 +2983,10 @@ issue-selector {
 .art-authors { margin: 0 0 24px; }
 @media (max-width: 768px) {
   .firmas-menu-list { right: auto; left: 0; }
+}
+
+/* Firmas destacadas: mismo círculo de número que el resto de etiquetas de autor */
+.page-firmas .firma-pill.selected .author-tag-count {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
 }
