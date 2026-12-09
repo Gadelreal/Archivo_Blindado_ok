@@ -2926,3 +2926,39 @@ issue-selector {
   font-size: 0.82em;
   line-height: 1.35;
 }
+
+/* Etiquetas de autor: activas (2 o más artículos) e inertes (1 artículo) */
+.author-tag.is-active {
+  cursor: pointer;
+  text-decoration: none;
+  color: #101828;
+  border-color: #101828;
+}
+.author-tag.is-active:hover {
+  background-color: #F2F4F7;
+}
+.author-tag.is-active:focus-visible {
+  outline: 2px solid var(--text-active, #E30613);
+  outline-offset: 2px;
+}
+.author-tag-count {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #101828;
+  color: #FFFFFF;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+.author-tag.is-inert {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #475467;
+  font-weight: 400;
+}
+.art-signature-name .author-tag.is-active {
+  font-size: 18px;
+}

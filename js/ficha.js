@@ -233,6 +233,18 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
  * Renderiza los acordeones de artículos de la publicación
  */
 function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, viewer) {
+    // PRUEBA: etiquetas de autor activas (2 o más artículos, con número) e inertes (1 artículo).
+    // Solo se aplican a los números de esta lista; para extenderlo a todos, bastará con quitar la comprobación.
+    const NUMEROS_PRUEBA_ETIQUETAS = ['03'];
+    const etiquetasNuevas = NUMEROS_PRUEBA_ETIQUETAS.includes(strNum);
+    const contarArticulos = id => allArticles.filter(a => a.autor_id === id).length;
+    const etiquetaAutor = (id, nombre) => {
+        const n = contarArticulos(id);
+        if (n >= 2) {
+            return `<a class="author-tag is-active" href="firmas.html?autor=${encodeURIComponent(id)}" aria-label="Ver los ${n} artículos de ${nombre} en Firmas">${nombre}<span class="author-tag-count" aria-hidden="true">${n}</span></a>`;
+        }
+        return `<span class="author-tag is-inert">${nombre}</span>`;
+    };
     const metaPagesText = ejemplar.paginas_procesadas === 1 ? '1 página' : `${ejemplar.paginas_procesadas} páginas`;
 
     // Encabezado de la sección de artículos
@@ -256,10 +268,14 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
         visibleIds.forEach(authId => {
             const authorObj = pubData.autores.find(a => a.id === authId);
             if (authorObj) {
-                const tag = document.createElement('div');
-                tag.className = 'author-tag';
-                tag.textContent = authorObj.nombre;
-                authorsContainer.appendChild(tag);
+                if (etiquetasNuevas) {
+                    authorsContainer.insertAdjacentHTML('beforeend', etiquetaAutor(authId, authorObj.nombre));
+                } else {
+                    const tag = document.createElement('div');
+                    tag.className = 'author-tag';
+                    tag.textContent = authorObj.nombre;
+                    authorsContainer.appendChild(tag);
+                }
             }
         });
 
@@ -357,7 +373,11 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                         signatureHtml += '<p class="art-signature-intro">por los refractarios,</p>';
                     }
                     if (authorName) {
-                        signatureHtml += `<p class="art-signature-name"><strong>${authorName}</strong></p>`;
+                        if (etiquetasNuevas && art.autor_id && contarArticulos(art.autor_id) >= 2) {
+                            signatureHtml += `<p class="art-signature-name">${etiquetaAutor(art.autor_id, authorName)}</p>`;
+                        } else {
+                            signatureHtml += `<p class="art-signature-name"><strong>${authorName}</strong></p>`;
+                        }
                     }
                     if (place && date) {
                         signatureHtml += `<p class="art-signature-date">${place}. ${date}</p>`;
@@ -384,7 +404,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                         </div>
                         <div class="art-tag-footer">
                             <div class="author-tag">Refractor ${strNum}</div>
-                            ${authorName ? `<div class="author-tag">${authorName}</div>` : ''}
+                            ${authorName && !etiquetasNuevas ? `<div class="author-tag">${authorName}</div>` : ''}
                             <button class="btn-text-red btn-ver-pdf" data-url="${pdfUrl}">
                                 Ver artículo en PDF 
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

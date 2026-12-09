@@ -28,7 +28,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/Favicon_32_32.png?v=1">
     <link rel="icon" type="image/png" sizes="64x64" href="images/Favicon_64_64.png?v=1">
     <link rel="shortcut icon" href="images/Favicon_32_32.png?v=1">
-    <link rel="stylesheet" href="./styles.css?v=18">
+    <link rel="stylesheet" href="./styles.css?v=19">
     <script>
         window.goatcounter = {
             path: function(p) { 
@@ -157,6 +157,13 @@
                     processAuthors();
                     populateNumbers();
                     renderFeatured();
+
+                    // Llegada desde una etiqueta de autor: firmas.html?autor=AU_...
+                    const autorParam = new URLSearchParams(window.location.search).get('autor');
+                    if (autorParam) {
+                        const autorSel = allAutores.find(x => x.id === autorParam);
+                        if (autorSel) selectAuthor(autorSel.id, autorSel.nombre, true);
+                    }
                     
                     const firmasText = allAutores.length === 1 ? 'firma' : 'firmas';
                     heroSubtitle.textContent = `Firmas | ${allAutores.length} ${firmasText}`;
