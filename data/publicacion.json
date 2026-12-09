@@ -9,12 +9,12 @@
   },
   "metadata_archivo": {
     "nombre_publicacion": "REFRACTOR",
-    "numeros_procesados": 5,
-    "paginas_procesadas": 18,
+    "numeros_procesados": 6,
+    "paginas_procesadas": 20,
     "autores_registrados": 39,
     "articulos_extraidos": 57,
     "artefactos_registrados": 1,
-    "fecha_actualizacion": "8 de diciembre de 2026"
+    "fecha_actualizacion": "9 de diciembre de 2026"
   },
   "autores": [
     {
@@ -217,7 +217,7 @@
       "tirada": "",
       "tamaño": "420 x 594 mm.",
       "peso_pdf": "13.36 MB",
-      "peso_pdf_texto": "",
+      "peso_pdf_texto": "117 KB",
       "lista_paginas": [
         {
           "id": "P_R_02_01",
@@ -305,7 +305,7 @@
       "tirada": "",
       "tamaño": "420 x 594 mm.",
       "peso_pdf": "9.52 MB",
-      "peso_pdf_texto": "",
+      "peso_pdf_texto": "196 KB",
       "lista_paginas": [
         {
           "id": "P_R_03_01",
@@ -379,7 +379,7 @@
       "tirada": "",
       "tamaño": "420 x 594 mm.",
       "peso_pdf": "17.85 MB",
-      "peso_pdf_texto": "",
+      "peso_pdf_texto": "361 KB",
       "lista_paginas": [
         {
           "id": "P_R_07_01",
