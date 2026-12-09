@@ -233,20 +233,8 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
  * Renderiza los acordeones de artículos de la publicación
  */
 function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, viewer) {
-    // Etiquetas de autor: activas (2 o más artículos, con número) e inertes (1 artículo), y desplegable «Firmas».
-    const etiquetasNuevas = true;
-    // Números cuyo texto ya incluye la firma tal como está impresa: en ellos no se genera firma debajo.
-    // En los demás, la firma se sigue generando desde los datos hasta que se pase al texto como en el impreso.
-    const NUMEROS_FIRMA_EN_EL_TEXTO = ['03'];
-    const firmaEnElTexto = NUMEROS_FIRMA_EN_EL_TEXTO.includes(strNum);
-    const contarArticulos = id => allArticles.filter(a => a.autor_id === id).length;
-    const etiquetaAutor = (id, nombre) => {
-        const n = contarArticulos(id);
-        if (n >= 2) {
-            return `<a class="author-tag is-active" href="firmas.html?autor=${encodeURIComponent(id)}" aria-label="Ver los ${n} artículos de ${nombre} en Firmas">${nombre}<span class="author-tag-count" aria-hidden="true">${n}</span></a>`;
-        }
-        return `<span class="author-tag is-inert">${nombre}</span>`;
-    };
+    const AC = window.ArticulosComunes;
+    const contarArticulos = id => AC.contarArticulos(allArticles, id);
     const metaPagesText = ejemplar.paginas_procesadas === 1 ? '1 página' : `${ejemplar.paginas_procesadas} páginas`;
 
     // Encabezado de la sección de artículos
@@ -261,7 +249,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
 
     // Tags de autores
     const authorsContainer = document.getElementById('artsAuthors');
-    if (authorsContainer && etiquetasNuevas) {
+    if (authorsContainer) {
         // Desplegable «Firmas»: autores de este número; primero los activos (con número), luego los inertes
         authorsContainer.innerHTML = '';
         const autoresNumero = ejemplar.autores_ids
@@ -295,58 +283,6 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
         list.addEventListener('click', e => e.stopPropagation());
         document.addEventListener('click', cerrar);
         document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
-    } else if (authorsContainer) {
-        authorsContainer.innerHTML = '';
-        const maxVisible = 6;
-        const visibleIds = ejemplar.autores_ids.slice(0, maxVisible);
-        const remainingIds = ejemplar.autores_ids.slice(maxVisible);
-
-        visibleIds.forEach(authId => {
-            const authorObj = pubData.autores.find(a => a.id === authId);
-            if (authorObj) {
-                if (etiquetasNuevas) {
-                    authorsContainer.insertAdjacentHTML('beforeend', etiquetaAutor(authId, authorObj.nombre));
-                } else {
-                    const tag = document.createElement('div');
-                    tag.className = 'author-tag';
-                    tag.textContent = authorObj.nombre;
-                    authorsContainer.appendChild(tag);
-                }
-            }
-        });
-
-        if (remainingIds.length > 0) {
-            const plusTag = document.createElement('div');
-            plusTag.className = 'author-tag author-tag-plus';
-            plusTag.innerHTML = `
-                <span>+</span>
-                <div class="author-tooltip">
-                    ${remainingIds.map(id => {
-                        const a = pubData.autores.find(obj => obj.id === id);
-                        return a ? `<span>${a.nombre}</span>` : '';
-                    }).join('')}
-                </div>
-            `;
-            
-            plusTag.addEventListener('click', (e) => {
-                e.stopPropagation();
-                plusTag.classList.toggle('is-open');
-            });
-
-            const tooltipEl = plusTag.querySelector('.author-tooltip');
-            if (tooltipEl) {
-                tooltipEl.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                });
-            }
-            
-            authorsContainer.appendChild(plusTag);
-
-            // Cerrar tooltip al hacer clic fuera
-            document.addEventListener('click', () => {
-                plusTag.classList.remove('is-open');
-            });
-        }
     }
 
     // Asignar atributos a los componentes de selección de número si están disponibles
@@ -391,34 +327,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 const authorObj = pubData.autores.find(a => a.id === art.autor_id);
                 const authorName = authorObj ? authorObj.nombre : art.autor;
 
-                let place = '';
-                let date = '';
-                if (art.lugar_fecha_publicacion) {
-                    const parts = art.lugar_fecha_publicacion.split(',');
-                    if (parts.length > 1) {
-                        place = parts[0].trim();
-                        date = parts.slice(1).join(',').trim();
-                    } else {
-                        date = parts[0].trim();
-                    }
-                }
-
-                let signatureHtml = '';
-                if (!firmaEnElTexto && !art.sin_firma && art.id !== 'A_R_03_01_noche_real' && art.id !== 'A_R_1_1_la_ultima_carta_de_soledad' && art.id !== 'A_R_1_1_el_partido_del_diablo') {
-                    if (strNum === '01' && index === 0 && i === 0 && authorName === 'Victor Nero') {
-                        signatureHtml += '<p class="art-signature-intro">por los refractarios,</p>';
-                    }
-                    if (authorName) {
-                        signatureHtml += `<p class="art-signature-name"><strong>${authorName}</strong></p>`;
-                    }
-                    if (place && date) {
-                        signatureHtml += `<p class="art-signature-date">${place}. ${date}</p>`;
-                    } else if (place) {
-                        signatureHtml += `<p class="art-signature-date">${place}</p>`;
-                    } else if (date) {
-                        signatureHtml += `<p class="art-signature-date">${date}</p>`;
-                    }
-                }
+                const signatureHtml = AC.firmaGenerada(art, authorName);
 
                 articlesHtml += `
                     <article class="pub-article">
@@ -434,17 +343,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                         <div class="art-signature">
                             ${signatureHtml}
                         </div>
-                        <div class="art-tag-footer">
-                            ${etiquetasNuevas && authorName && art.autor_id ? etiquetaAutor(art.autor_id, authorName) : ''}
-                            <div class="author-tag">Refractor ${strNum}</div>
-                            ${authorName && !etiquetasNuevas ? `<div class="author-tag">${authorName}</div>` : ''}
-                            <button class="btn-text-red btn-ver-pdf" data-url="${pdfUrl}">
-                                Ver artículo en PDF 
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                            </button>
-                        </div>
+                        ${AC.lineaInferior(allArticles, art, authorName, pdfUrl)}
                     </article>
                     ${i < arts.length - 1 ? '<div class="articles-separator"></div>' : ''}
                 `;

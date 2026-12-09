@@ -119,6 +119,7 @@
     <pdf-viewer></pdf-viewer>
 
     <script src="./js/components.js?v=20"></script>
+    <script src="./js/articulos-comunes.js?v=1"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const authorInput = document.getElementById('authorInput');
@@ -437,35 +438,7 @@
                             bodyContent = paragraphs.join('\n\n');
                         }
 
-                        let place = '';
-                        let date = '';
-                        if (art.lugar_fecha_publicacion) {
-                            const parts = art.lugar_fecha_publicacion.split(',');
-                            if (parts.length > 1) {
-                                place = parts[0].trim();
-                                date = parts.slice(1).join(',').trim();
-                            } else {
-                                date = parts[0].trim();
-                            }
-                        }
-
-                        let signatureHtml = '';
-                        if (author.nombre === 'Victor Nero' && index === 0) {
-                            signatureHtml += '<p class="art-signature-intro">por los refractarios,</p>';
-                        }
-                        if (author.nombre) {
-                            signatureHtml += `<p class="art-signature-name"><strong>${author.nombre}</strong></p>`;
-                        }
-                        if (place && date) {
-                            signatureHtml += `<p class="art-signature-date">${place}. ${date}</p>`;
-                        } else if (place) {
-                            signatureHtml += `<p class="art-signature-date">${place}</p>`;
-                        } else if (date) {
-                            signatureHtml += `<p class="art-signature-date">${date}</p>`;
-                        }
-
-                        // La firma ya va en el texto, como en el impreso
-                        if (art.sin_firma || art.id === 'A_R_1_1_el_partido_del_diablo') signatureHtml = '';
+                        const signatureHtml = ArticulosComunes.firmaGenerada(art, author.nombre);
 
                         articlesHtml += `
                             <article class="pub-article">
@@ -481,16 +454,7 @@
                                 <div class="art-signature">
                                     ${signatureHtml}
                                 </div>
-                                <div class="art-tag-footer">
-                                    <div class="author-tag">Refractor ${art.numero}</div>
-                                    <div class="author-tag">${author.nombre}</div>
-                                    <button class="btn-text-red btn-ver-pdf" data-url="${pdfUrl}">
-                                        Ver artículo en PDF 
-                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                        </svg>
-                                    </button>
-                                </div>
+                                ${ArticulosComunes.lineaInferior(allArticulos, art, author.nombre, pdfUrl, { inerte: true })}
                             </article>
                             ${i < arts.length - 1 ? '<div class="articles-separator"></div>' : ''}
                         `;
