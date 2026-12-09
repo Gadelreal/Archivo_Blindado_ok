@@ -28,7 +28,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/Favicon_32_32.png?v=1">
     <link rel="icon" type="image/png" sizes="64x64" href="images/Favicon_64_64.png?v=1">
     <link rel="shortcut icon" href="images/Favicon_32_32.png?v=1">
-    <link rel="stylesheet" href="./styles.css?v=23">
+    <link rel="stylesheet" href="./styles.css?v=24">
     <script>
         window.goatcounter = {
             path: function(p) { 
@@ -189,7 +189,12 @@
                     div.dataset.name = author.nombre;
                     div.tabIndex = 0;
                     div.setAttribute('role', 'option');
-                    div.innerHTML = `${author.nombre} <span class="option-count">${author.count}</span>`;
+                    if (author.count >= 2) {
+                        div.innerHTML = `${author.nombre}<span class="author-tag-count" aria-hidden="true">${author.count}</span>`;
+                    } else {
+                        div.classList.add('is-single');
+                        div.textContent = author.nombre;
+                    }
                     const onSelect = (e) => {
                         if (e && e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
                         if (e && e.type === 'keydown') e.preventDefault();
@@ -333,7 +338,29 @@
 
             btnVerArticulos.onclick = () => renderResults();
 
-            // Tras mostrar los resultados, baja con suavidad hasta ellos (en pantallas pequeñas quedan fuera de la vista)
+            // Desplazamiento lento y con arranque y final suaves (el «smooth» del navegador es demasiado rápido)
+            function animarScroll(destino, duracion) {
+                const inicio = window.scrollY;
+                const distancia = destino - inicio;
+                if (Math.abs(distancia) < 8) return;
+                const sinAnimacion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (sinAnimacion) { window.scrollTo(0, destino); return; }
+                let cancelado = false;
+                const cancelar = () => { cancelado = true; };
+                window.addEventListener('wheel', cancelar, { passive: true, once: true });
+                window.addEventListener('touchstart', cancelar, { passive: true, once: true });
+                const t0 = performance.now();
+                const suavizar = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+                const paso = ahora => {
+                    if (cancelado) return;
+                    const t = Math.min((ahora - t0) / duracion, 1);
+                    window.scrollTo(0, inicio + distancia * suavizar(t));
+                    if (t < 1) requestAnimationFrame(paso);
+                };
+                requestAnimationFrame(paso);
+            }
+
+            // Tras mostrar los resultados, baja hasta ellos dejando a la vista parte de los filtros
             function renderResults() {
                 renderResultsBase();
                 const seccion = document.querySelector('.section-results');
@@ -341,11 +368,10 @@
                 setTimeout(() => {
                     const cabecera = document.querySelector('app-header');
                     const alto = cabecera ? cabecera.getBoundingClientRect().height : 0;
-                    const destino = window.scrollY + seccion.getBoundingClientRect().top - alto - 16;
-                    if (Math.abs(destino - window.scrollY) < 8) return;
-                    const sinAnimacion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    window.scrollTo({ top: Math.max(destino, 0), behavior: sinAnimacion ? 'auto' : 'smooth' });
-                }, 150);
+                    const margenFiltros = 200;
+                    const destino = window.scrollY + seccion.getBoundingClientRect().top - alto - margenFiltros;
+                    animarScroll(Math.max(destino, 0), 1400);
+                }, 250);
             }
 
             function renderResultsBase() {

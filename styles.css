@@ -2990,3 +2990,28 @@ issue-selector {
   background: rgba(255, 255, 255, 0.2);
   color: #FFFFFF;
 }
+
+/* Lista de autores de Firmas: mismo aspecto que el desplegable «Firmas» de las fichas */
+.page-firmas .search-dropdown {
+  background: #FFFFFF;
+  border: 1px solid #D0D5DD;
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgba(16, 24, 40, 0.15);
+  padding: 8px 0;
+}
+.page-firmas .dropdown-option {
+  gap: 16px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #101828;
+}
+.page-firmas .dropdown-option:hover,
+.page-firmas .dropdown-option.selected {
+  background-color: #F2F4F7;
+  color: #101828;
+}
+.page-firmas .dropdown-option.is-single {
+  font-weight: 400;
+  color: #667085;
+}
