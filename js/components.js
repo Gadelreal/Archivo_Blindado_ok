@@ -657,14 +657,8 @@ class PdfViewer extends HTMLElement {
                     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
                 </button>
 
-                <button id="prev" class="pdf-nav-btn pdf-nav-left" aria-label="Anterior" data-tooltip="Anterior">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                </button>
-                <button id="next" class="pdf-nav-btn pdf-nav-right" aria-label="Siguiente" data-tooltip="Siguiente">
-                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                </button>
 
-                <div class="pdf-canvas-container" id="canvasContainer">
+                <div class="pdf-canvas-container" id="canvasContainer" tabindex="0" aria-label="Páginas del documento">
                     <div id="pdfLoading" class="pdf-loading-spinner">
                         <div class="spinner"></div>
                     </div>
@@ -874,8 +868,6 @@ class PdfViewer extends HTMLElement {
             this.querySelector('#page_num').textContent = this.pageNum;
         });
 
-        this.querySelector('#prev').addEventListener('click', () => this.scrollToPage(this.pageNum - 1));
-        this.querySelector('#next').addEventListener('click', () => this.scrollToPage(this.pageNum + 1));
         this.querySelector('#zoom_in').addEventListener('click', () => this.onZoomIn());
         this.querySelector('#zoom_out').addEventListener('click', () => this.onZoomOut());
         this.querySelector('#zoom_reset').addEventListener('click', () => this.onZoomReset());
@@ -1041,8 +1033,6 @@ class PdfViewer extends HTMLElement {
             this.pdfDoc = null;
             this.querySelector('#page_count').textContent = '1';
             this.querySelector('#page_num').textContent = '1';
-            this.querySelector('#prev').style.display = 'none';
-            this.querySelector('#next').style.display = 'none';
             this.querySelector('.pdf-page-info').style.display = 'none';
 
             if (this.loadingSpinner) this.loadingSpinner.style.display = 'flex';
@@ -1062,8 +1052,6 @@ class PdfViewer extends HTMLElement {
             }
             return;
         } else {
-            this.querySelector('#prev').style.display = 'inline-flex';
-            this.querySelector('#next').style.display = 'inline-flex';
             this.querySelector('.pdf-page-info').style.display = 'inline-block';
         }
         

@@ -2161,30 +2161,8 @@ issue-selector {
 }
 
 /* =========================================================================
-   FLOATING NAV BUTTONS (LEFT & RIGHT)
+   BOTÓN DE CERRAR DEL VISOR
    ========================================================================= */
-.pdf-nav-btn {
-  position: fixed;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  color: var(--bg-white);
-  padding: 16px;
-  cursor: pointer;
-  opacity: 0.6;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 10001;
-}
-
-.pdf-nav-btn:hover {
-  opacity: 1;
-  transform: translateY(-50%) scale(1.1);
-}
-
 .pdf-top-close-btn {
   position: fixed;
   top: 24px;
@@ -2219,14 +2197,6 @@ issue-selector {
     top: 12px;
     right: 12px;
   }
-}
-
-.pdf-nav-left {
-  left: 24px;
-}
-
-.pdf-nav-right {
-  right: 24px;
 }
 
 /* =========================================================================
@@ -2362,22 +2332,6 @@ issue-selector {
     display: none;
   }
 
-  .pdf-nav-btn {
-    padding: 4px;
-  }
-
-  .pdf-nav-btn svg {
-    width: 24px;
-    height: 24px;
-  }
-
-  .pdf-nav-left {
-    left: 4px;
-  }
-
-  .pdf-nav-right {
-    right: 4px;
-  }
 }
 
 /* ERROR HANDLING & LOADING */
@@ -2474,25 +2428,6 @@ issue-selector {
     transform: translateX(-50%) translateY(0);
   }
 
-  /* Nav buttons adjustments */
-  .pdf-nav-left[data-tooltip]::after {
-    left: 0;
-    transform: translateY(4px);
-  }
-
-  .pdf-nav-left[data-tooltip]:hover::after {
-    transform: translateY(0);
-  }
-
-  .pdf-nav-right[data-tooltip]::after {
-    left: auto;
-    right: 0;
-    transform: translateY(4px);
-  }
-
-  .pdf-nav-right[data-tooltip]:hover::after {
-    transform: translateY(0);
-  }
 }
 
 /* =========================================================================
