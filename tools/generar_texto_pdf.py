@@ -3,6 +3,8 @@
 
 Genera, para cada número de data/publicacion.json:
  - pdf/N_Refractor_XX_texto.pdf   (A4, el texto de los artículos con el diseño de la web)
+ - pdf/Refractor_Completo_texto.pdf  (recopilación: portada con las seis portadas, índice y todos los números)
+ - index.html: tamaño real y enlace del botón «Texto en PDF» de la portada general
  - actualiza «peso_pdf_texto» en data/publicacion.json con el tamaño real del archivo
  - apunta en tools/texto_pdf_control.json qué datos se usaron, para detectar PDF desactualizados
 
@@ -13,7 +15,8 @@ Uso (desde la raíz del proyecto):
   python3 tools/generar_texto_pdf.py --comprobar  NO genera nada: avisa (código de salida 1) si algún PDF
                                                   no corresponde a los datos actuales. Solo usa Python estándar.
 
-NORMA: si cambia cualquier dato de un número (artículos, autores, fecha, precio, tirada, tamaño, firmas),
+NORMA: la recopilación contiene TODOS los artículos, así que se regenera siempre que cambie cualquiera.
+Si cambia cualquier dato de un número (artículos, autores, fecha, precio, tirada, tamaño, firmas),
 o el diseño de este script, hay que ejecutar este script y subir los PDF junto con el cambio.
 La comprobación de arriba lo exige: la ejecutan el hook de commit (.githooks/pre-commit) y GitHub Actions.
 
@@ -25,6 +28,9 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONTROL = f'{RAIZ}/tools/texto_pdf_control.json'
 RECORTES = f'{RAIZ}/tools/recortes_compartir.json'
 ESTE_SCRIPT = os.path.abspath(__file__)
+GLOBAL_ID = 'Refractor_Completo'
+GLOBAL_PDF = f'{RAIZ}/pdf/Refractor_Completo_texto.pdf'
+INDEX = f'{RAIZ}/index.html'
 
 
 def leer(ruta):
@@ -112,6 +118,40 @@ def comprobar(pub, arts, ejemplares, control):
             problemas.append(f'{id_}: pdf/{nombre_pdf(id_)} no es el archivo que generó el script (se ha modificado a mano)')
         if ej.get('peso_pdf_texto') != formatear_peso(os.path.getsize(ruta)):
             problemas.append(f'{id_}: «peso_pdf_texto» ({ej.get("peso_pdf_texto")}) no coincide con el tamaño real ({formatear_peso(os.path.getsize(ruta))})')
+    problemas += comprobar_global(pub, arts, control)
+    return problemas
+
+
+def huella_global(pub, arts):
+    """La recopilación depende de TODOS los números: su huella reúne la de cada uno."""
+    return sha('|'.join(huella_entrada(pub, arts, e) for e in sorted(pub['ejemplares'], key=lambda e: e['numero'])))
+
+
+def leer_index_pdf_texto():
+    """(url, tamaño) del botón «Texto en PDF» de la portada general, tal como están escritos en index.html."""
+    html = leer(INDEX)
+    url = re.search(r'pdf-text-url="([^"]*)"', html)
+    peso = re.search(r'pdf-text-size="([^"]*)"', html)
+    return (url.group(1) if url else None, peso.group(1) if peso else None)
+
+
+def comprobar_global(pub, arts, control):
+    problemas = []
+    nombre = 'pdf/Refractor_Completo_texto.pdf'
+    c = control.get(GLOBAL_ID)
+    if not os.path.exists(GLOBAL_PDF):
+        return [f'{GLOBAL_ID}: falta {nombre}']
+    if not c:
+        return [f'{GLOBAL_ID}: la recopilación no está registrada en tools/texto_pdf_control.json']
+    if c.get('entrada') != huella_global(pub, arts):
+        problemas.append(f'{GLOBAL_ID}: los datos de algún número (o el diseño del PDF) han cambiado y {nombre} (la recopilación) está desactualizado')
+    if c.get('pdf_sha256') != sha_archivo(GLOBAL_PDF):
+        problemas.append(f'{GLOBAL_ID}: {nombre} no es el archivo que generó el script (se ha modificado a mano)')
+    url, peso = leer_index_pdf_texto()
+    if url != './pdf/Refractor_Completo_texto.pdf':
+        problemas.append(f'{GLOBAL_ID}: el botón «Texto en PDF» de index.html no apunta a {nombre}')
+    if peso != formatear_peso(os.path.getsize(GLOBAL_PDF)).replace('.', ','):
+        problemas.append(f'{GLOBAL_ID}: el tamaño que muestra index.html ({peso}) no coincide con el real ({formatear_peso(os.path.getsize(GLOBAL_PDF)).replace(".", ",")})')
     return problemas
 
 
@@ -180,27 +220,9 @@ def recortar_portada(id_, destino, tmp):
     lienzo.save(destino, quality=88, optimize=True)
 
 
-def construir_html(pub, arts, ej, ruta_portada):
-    num = ej['numero']
-    titulo = f'REFRACTOR {num}'
-    lista = sorted([a for a in arts if a['numero'] == num], key=clave_pagina)
-    autores = {a['id']: a['nombre'] for a in pub['autores']}
-    reglas = constantes_firmas()
-    nom = lambda a: autores.get(a.get('autor_id')) or a['autor']
-    indice = ''.join(f'<li><span class="i-tit">{a["titulo"]}</span><span class="i-aut">{nom(a)}</span><span class="i-pag">p. {a["pagina"]}</span></li>' for a in lista)
-    paginas = {}
-    for a in lista:
-        paginas.setdefault(str(a['pagina']), []).append(a)
-    secciones = ''.join(
-        f'<section class="hoja"><p class="etiqueta">{titulo} &nbsp;|&nbsp; {"PÁGINAS" if " y " in pg else "PÁGINA"} {pg}</p>' + ''.join(articulo(a, autores, reglas) for a in lst) + '</section>'
-        for pg, lst in paginas.items())
-    F = 'file://' + RAIZ
-    meta = ' • '.join(x for x in [ej.get('fecha_publicacion'), ej.get('precio'), ('Tirada: ' + ej['tirada']) if ej.get('tirada') else ''] if x)
-    n = ej['paginas_procesadas']
-    datos = f"{n} {'página' if n == 1 else 'páginas'} • Tamaño: {ej['tamaño']}"
-    n_art = len(lista)
-    chip_art = f'{n_art} {"artículo" if n_art == 1 else "artículos"}'
-    return f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>{titulo} · texto · Archivo Blindado</title><style>
+def estilos(titulo, F):
+    """Hoja de estilos común de todos los PDF de texto (números y recopilación)."""
+    return f'''<style>
 @font-face{{font-family:'Open Sans';font-weight:400;src:url('{F}/fonts/OpenSans-Regular.ttf')}}
 @font-face{{font-family:'Open Sans';font-weight:600;src:url('{F}/fonts/OpenSans-SemiBold.ttf')}}
 @font-face{{font-family:'Open Sans';font-weight:700;src:url('{F}/fonts/OpenSans-SemiBold.ttf')}}
@@ -247,7 +269,30 @@ article h4{{font:700 11pt/1.3 'Open Sans';text-transform:uppercase;color:var(--r
 .firma{{margin-top:7mm;break-inside:avoid}} .firma p{{margin:0}} .firma-intro{{font:italic 400 10pt 'Open Sans';color:var(--gris)}} .firma-nombre{{font:700 11pt 'Open Sans';margin-top:1mm!important}} .firma-fecha{{font:400 10.5pt 'Open Sans';color:var(--gris2);margin-top:1mm!important}}
 .final{{break-before:page;display:flex;flex-direction:column;justify-content:center;height:215mm;text-align:left}}
 .final img{{width:46mm;margin-bottom:9mm}} .final p{{font:400 10pt/1.65 'Open Sans';color:var(--gris2);max-width:120mm;margin:0 0 4mm}} .final .url{{font:600 10pt 'Open Sans';color:var(--rojo)}}
-</style></head><body>
+</style>'''
+
+
+def construir_html(pub, arts, ej, ruta_portada):
+    num = ej['numero']
+    titulo = f'REFRACTOR {num}'
+    lista = sorted([a for a in arts if a['numero'] == num], key=clave_pagina)
+    autores = {a['id']: a['nombre'] for a in pub['autores']}
+    reglas = constantes_firmas()
+    nom = lambda a: autores.get(a.get('autor_id')) or a['autor']
+    indice = ''.join(f'<li><span class="i-tit">{a["titulo"]}</span><span class="i-aut">{nom(a)}</span><span class="i-pag">p. {a["pagina"]}</span></li>' for a in lista)
+    paginas = {}
+    for a in lista:
+        paginas.setdefault(str(a['pagina']), []).append(a)
+    secciones = ''.join(
+        f'<section class="hoja"><p class="etiqueta">{titulo} &nbsp;|&nbsp; {"PÁGINAS" if " y " in pg else "PÁGINA"} {pg}</p>' + ''.join(articulo(a, autores, reglas) for a in lst) + '</section>'
+        for pg, lst in paginas.items())
+    F = 'file://' + RAIZ
+    meta = ' • '.join(x for x in [ej.get('fecha_publicacion'), ej.get('precio'), ('Tirada: ' + ej['tirada']) if ej.get('tirada') else ''] if x)
+    n = ej['paginas_procesadas']
+    datos = f"{n} {'página' if n == 1 else 'páginas'} • Tamaño: {ej['tamaño']}"
+    n_art = len(lista)
+    chip_art = f'{n_art} {"artículo" if n_art == 1 else "artículos"}'
+    return f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>{titulo} · texto · Archivo Blindado</title>{estilos(titulo, F)}</head><body>
 <section class="portada"><div class="p-cab"><img src="{F}/images/Logo.svg" alt=""></div>
 <div class="p-hero"><img class="logo" src="{F}/images/Vector.svg" alt="REFRACTOR"><div class="anios">1998 • 1999</div></div>
 <div class="p-cover"><img src="file://{ruta_portada}" alt=""></div>
@@ -257,6 +302,72 @@ article h4{{font:700 11pt/1.3 'Open Sans';text-transform:uppercase;color:var(--r
 {secciones}
 <section class="final"><img src="{F}/images/Logo.svg" alt=""><p>Texto transcrito de los artículos de Refractor {num}, fanzine publicado el {ej.get('fecha_publicacion')}. Puedes ver el número completo, con las páginas escaneadas, en:</p><p class="url">archivoblindado.org</p></section>
 </body></html>'''
+
+
+def construir_html_global(pub, arts, portadas):
+    """Recopilación: portada con las seis portadas, índice general, un capítulo por número y página final."""
+    ejs = sorted(pub['ejemplares'], key=lambda e: e['numero'])
+    autores = {a['id']: a['nombre'] for a in pub['autores']}
+    reglas = constantes_firmas()
+    nom = lambda a: autores.get(a.get('autor_id')) or a['autor']
+    F = 'file://' + RAIZ
+    titulo = 'REFRACTOR'
+    n_art = sum(1 for a in arts if a['numero'] in {e['numero'] for e in ejs})
+    rejilla = ''.join(
+        f'<div class="g-it"><div class="im"><img src="file://{portadas[e["id"]]}" alt=""></div><div class="nu">Nº {e["numero"]}</div><div class="fe">{e.get("fecha_publicacion", "")}</div></div>'
+        for e in ejs)
+    indice = ''
+    cuerpo = ''
+    for e in ejs:
+        lista = sorted([a for a in arts if a['numero'] == e['numero']], key=clave_pagina)
+        indice += f'<div class="ind-num"><span>REFRACTOR {e["numero"]}</span><span class="ind-fe">{e.get("fecha_publicacion", "")}</span></div><ul>' + ''.join(
+            f'<li><span class="i-tit">{a["titulo"]}</span><span class="i-aut">{nom(a)}</span><span class="i-pag">p. {a["pagina"]}</span></li>' for a in lista) + '</ul>'
+        meta = ' • '.join(x for x in [e.get('fecha_publicacion'), e.get('precio'), ('Tirada: ' + e['tirada']) if e.get('tirada') else ''] if x)
+        n = e['paginas_procesadas']
+        datos = f"{n} {'página' if n == 1 else 'páginas'} • Tamaño: {e['tamaño']}"
+        cuerpo += (f'<section class="cap"><div class="cap-cover"><img src="file://{portadas[e["id"]]}" alt=""></div>'
+                   f'<div class="cap-info"><p class="etiqueta">REFRACTOR &nbsp;|&nbsp; Nº {e["numero"]}</p><h2>REFRACTOR {e["numero"]}</h2><p class="meta">{meta}</p>'
+                   f'<span class="chip">{datos}</span><span class="chip">{len(lista)} {"artículo" if len(lista) == 1 else "artículos"}</span></div></section>')
+        paginas = {}
+        for a in lista:
+            paginas.setdefault(str(a['pagina']), []).append(a)
+        cuerpo += ''.join(
+            f'<section class="hoja"><p class="etiqueta">REFRACTOR {e["numero"]} &nbsp;|&nbsp; {"PÁGINAS" if " y " in pg else "PÁGINA"} {pg}</p>' + ''.join(articulo(a, autores, reglas) for a in lst) + '</section>'
+            for pg, lst in paginas.items())
+    extra = """<style>
+.p-hero.g{height:63mm} .p-hero.g .logo{top:14mm} .p-hero.g .anios{top:29mm}
+.g-tit{position:absolute;left:24mm;right:24mm;top:101mm} .g-tit h1{margin:0 0 2mm;font:800 24pt/1 'Open Sans';letter-spacing:-.02em} .g-tit p{margin:0;font:400 10.5pt/1.5 'Open Sans';color:var(--gris)}
+.g-rej{position:absolute;left:24mm;right:24mm;top:122mm;display:grid;grid-template-columns:repeat(3,42mm);justify-content:space-between;row-gap:5mm}
+.g-it{width:42mm} .g-it .im{width:42mm;height:59mm;background:#fff;border:.25mm solid #D5D7DA;box-shadow:0 1.2mm 4mm rgba(16,24,40,.22);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.g-it .im img{max-width:100%;max-height:100%;display:block} .g-it .nu{margin-top:2.2mm;font:800 9.5pt 'Open Sans';color:var(--tinta)} .g-it .fe{font:400 8pt 'Open Sans';color:var(--gris)}
+.indice{break-after:page} .ind-num{display:flex;justify-content:space-between;align-items:baseline;margin:6.5mm 0 .5mm;padding-bottom:1.6mm;border-bottom:.6mm solid var(--rojo);font:800 11pt 'Open Sans';letter-spacing:-.01em;break-after:avoid}
+.ind-num:first-of-type{margin-top:0} .ind-fe{font:400 8.5pt 'Open Sans';color:var(--gris)} .indice li{padding:1.9mm 0;break-inside:avoid}
+.cap{break-before:page;display:flex;gap:11mm;align-items:center;height:215mm;break-after:page}
+.cap-cover{width:80mm;flex:none;box-shadow:0 2mm 7mm rgba(16,24,40,.28);border:.25mm solid #D5D7DA;background:#fff} .cap-cover img{display:block;width:100%}
+.cap-info h2{margin:0 0 3mm;font:800 24pt/1 'Open Sans';letter-spacing:-.02em;white-space:nowrap} .cap-info .meta{font:400 10pt/1.5 'Open Sans';color:var(--gris);margin:0 0 6mm}
+.cap-info .chip{display:block;width:max-content;border:.25mm solid #D5D7DA;background:#fff;padding:1.6mm 3.4mm;font:600 8.5pt 'Open Sans';margin:0 2mm 2mm 0}
+.cap+.hoja{break-before:auto}
+</style>"""
+    return f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Refractor · recopilación de artículos · Archivo Blindado</title>{estilos(titulo, F)}{extra}</head><body>
+<section class="portada"><div class="p-cab"><img src="{F}/images/Logo.svg" alt=""></div>
+<div class="p-hero g"><img class="logo" src="{F}/images/Vector.svg" alt="REFRACTOR"><div class="anios">1998 • 1999</div></div>
+<div class="g-tit"><h1>Recopilación de artículos</h1><p>{len(ejs)} números • {n_art} artículos</p></div>
+<div class="g-rej">{rejilla}</div>
+<div class="p-pie"><span><b>Archivo Blindado</b> · archivoblindado.org</span><span>Licencia CC BY-NC-SA 4.0</span></div></section>
+<section class="indice"><p class="etiqueta">REFRACTOR &nbsp;|&nbsp; EN ESTA RECOPILACIÓN</p><h2>Artículos</h2>{indice}</section>
+{cuerpo}
+<section class="final"><img src="{F}/images/Logo.svg" alt=""><p>Texto transcrito de los artículos de Refractor, fanzine publicado entre 1998 y 1999. Puedes ver cada número completo, con las páginas escaneadas, en:</p><p class="url">archivoblindado.org</p></section>
+</body></html>'''
+
+
+def actualizar_index(peso):
+    """Escribe en index.html el enlace y el tamaño real del botón «Texto en PDF» de la portada general."""
+    html = leer(INDEX)
+    peso = peso.replace('.', ',')
+    html = re.sub(r'(<download-dropdown pdf-url="[^"]*" pdf-size="[^"]*") (?:pdf-text-url="[^"]*" )?pdf-text-size="[^"]*"',
+                  rf'\1 pdf-text-url="./pdf/Refractor_Completo_texto.pdf" pdf-text-size="{peso}"', html, count=1)
+    with open(INDEX, 'w', encoding='utf-8') as f:
+        f.write(html)
 
 
 def actualizar_peso(id_, peso):
@@ -293,12 +404,31 @@ def generar(ids):
             actualizar_peso(id_, formatear_peso(os.path.getsize(destino)))
             control[id_] = {'pdf_sha256': sha_archivo(destino), 'bytes': os.path.getsize(destino)}
             print(f'{id_}: {nombre_pdf(id_)} ({formatear_peso(os.path.getsize(destino))})')
+        # La recopilación contiene todos los números: se regenera siempre que se regenere alguno (o con --todos).
+        portadas = {}
+        for ej in pub['ejemplares']:
+            portadas[ej['id']] = f'{tmp}/{ej["id"]}_portada.jpg'
+            if not os.path.exists(portadas[ej['id']]):
+                recortar_portada(ej['id'], portadas[ej['id']], tmp)
+        ruta_html = f'{tmp}/{GLOBAL_ID}.html'
+        with open(ruta_html, 'w', encoding='utf-8') as f:
+            f.write(construir_html_global(pub, arts, portadas))
+        pg = nav.new_page()
+        pg.goto('file://' + ruta_html)
+        pg.wait_for_timeout(1500)
+        pg.pdf(path=GLOBAL_PDF, prefer_css_page_size=True, print_background=True)
+        pg.close()
+        actualizar_index(formatear_peso(os.path.getsize(GLOBAL_PDF)))
+        control[GLOBAL_ID] = {'pdf_sha256': sha_archivo(GLOBAL_PDF), 'bytes': os.path.getsize(GLOBAL_PDF)}
+        print(f'{GLOBAL_ID}: Refractor_Completo_texto.pdf ({formatear_peso(os.path.getsize(GLOBAL_PDF))})')
         nav.close()
     # La huella se calcula al final, con los datos ya definitivos (incluido el peso escrito en publicacion.json).
     pub = json.load(open(f'{RAIZ}/data/publicacion.json', encoding='utf-8'))
     for ej in pub['ejemplares']:
         if ej['id'] in ids:
             control[ej['id']]['entrada'] = huella_entrada(pub, arts, ej)
+    # Se recalcula la huella de todos los números: la recopilación depende de todos.
+    control[GLOBAL_ID]['entrada'] = huella_global(pub, arts)
     with open(CONTROL, 'w', encoding='utf-8') as f:
         json.dump(control, f, indent=1, ensure_ascii=False)
         f.write('\n')
@@ -327,7 +457,7 @@ def main():
     else:
         pend = {p.split(':')[0] for p in comprobar(pub, arts, pub['ejemplares'], control)}
         ids = [e['id'] for e in pub['ejemplares'] if e['id'] in pend]
-        if not ids:
+        if not pend:
             print('Nada que regenerar: los PDF de texto están al día.')
             return
     generar(set(ids))

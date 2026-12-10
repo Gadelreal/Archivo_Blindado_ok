@@ -1,32 +1,37 @@
 {
  "N_Refractor_01": {
-  "pdf_sha256": "06f5c8e34381b06e55839ffdbf707824cb60d4bcba2e35beff17e2b7c4473459",
+  "pdf_sha256": "a4e1ce291573f11f9a6e65a7aec34b9502efcd67854fa9e152811f72b935d1f8",
   "bytes": 1302168,
-  "entrada": "c20672b0ee8a9598209fc62d1f58eb30dd7bcc13d535f1e12532a912b5998466"
+  "entrada": "4fcf4713642f8d087fedfc6147f95fc1efbd0740a49468ef3d1dc8fe38646e7c"
  },
  "N_Refractor_02": {
-  "pdf_sha256": "c25c8c82019b16a6c960bae548e55d2e113736beff56a1784c8660bce71501b5",
+  "pdf_sha256": "18dea593fd0a425c08ecb27345e09412d6144ab3b8359e5eb7e35c7fcdfa7878",
   "bytes": 1597138,
-  "entrada": "dfdbe863d271f0cb9c0ddc7a9b1205480815cee15ebcf0efee4b36aa3f935c8b"
+  "entrada": "98ce637ac5dd1a11296dafe814aa98db26895e681a39f2e06f7bae95b349f9d0"
  },
  "N_Refractor_04-05": {
-  "pdf_sha256": "7f14890798be17e29225fb20121c975dc4d6930f9201a15332cfa79e61e8c15b",
+  "pdf_sha256": "3dc0d2c06c15d97c2f444f5434774e0a93743969755104b435eafb6550992e6e",
   "bytes": 1068346,
-  "entrada": "1cec1e90d68fc1e15a06c4fe1e29cbc0f6492efc9d66b99b3c7613fe9f605727"
+  "entrada": "9f2b259b1821dce6418a9f6b33d5fda2b284ef68e9fb997f25f22d64415b49a2"
  },
  "N_Refractor_03": {
-  "pdf_sha256": "5c7972d55f2ec22add3d0f84e508a74a02525de607322fec51bfdb12782452c5",
+  "pdf_sha256": "6120c9d9baf0a935fc77c262e2cd6ca192a0153d149258983875bdfb410b6f1d",
   "bytes": 1009249,
-  "entrada": "40c587c65b8cad48c03bd43f628ac456d9c65fac6493be714fd0f70ed7427f0c"
+  "entrada": "7d6899c5de9f98666878e7764f9c779c50bfd4da85d90c3c7473ec080518e3d7"
  },
  "N_Refractor_06": {
-  "pdf_sha256": "07eb49eb3c4c750fcea1a8460a8da757f7c4b9f0423797b73456fc5c51396836",
+  "pdf_sha256": "34e2665535d3945f74b40d14b79c70d4612238de8e98e49805266775af4fc8f7",
   "bytes": 1054202,
-  "entrada": "c246adfe8ae58e003a3091da6e100828502f2203dcbea4d545a1a472867f2f62"
+  "entrada": "d62856b16dea5eb2abebb6016b5f8e814d17a6d19e6d7b6c6a0b1290367a1c89"
  },
  "N_Refractor_07": {
-  "pdf_sha256": "6dd6720c5e672cbd9c5273191b38ee239e90b48d633bb759ffed46cc5de5a71a",
+  "pdf_sha256": "0a7f68cc28849722d56ee9accbdc9f6b0bc93eb731fdecd893bbad89b8cf2e72",
   "bytes": 1053980,
-  "entrada": "230d5f8f348952cbb2f6eabc0617e1b05adf428318ccc724df2409e4f79a1fab"
+  "entrada": "32a7f13010dfc9439097d014bf950b17bca652a96d0525f743ccbaf841ac5cea"
+ },
+ "Refractor_Completo": {
+  "pdf_sha256": "913b6d5c452be5f4baaefe22b0840264ef32ed5cdd4d7150914ff3112700aec6",
+  "bytes": 5665804,
+  "entrada": "ce1a0930181356a38bb57ed3caf6b8f5af2e15ef3f49ca4cb1a1e9f3384e3fcc"
  }
 }
