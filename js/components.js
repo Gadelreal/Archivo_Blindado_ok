@@ -949,10 +949,15 @@ class PdfViewer extends HTMLElement {
     }
 
     onShare() {
+        // En la ficha de un número se comparte su página de vista previa (n/<id>.html), con la portada y el título de ese número
+        const idNumero = new URLSearchParams(window.location.search).get('id');
+        const enlace = (window.location.pathname.endsWith('ficha_numero.html') && idNumero)
+            ? new URL(`n/${encodeURIComponent(idNumero)}.html`, window.location.href).href
+            : window.location.href;
         if (navigator.share) {
-            navigator.share({ title: 'Archivo blindado PDF', url: window.location.href }).catch(console.error);
+            navigator.share({ title: 'Archivo blindado PDF', url: enlace }).catch(console.error);
         } else {
-            navigator.clipboard.writeText(window.location.href)
+            navigator.clipboard.writeText(enlace)
                 .then(() => alert('Enlace copiado al portapapeles'))
                 .catch(() => alert('No soportado'));
         }
