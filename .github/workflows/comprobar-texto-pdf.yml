@@ -1,0 +1,18 @@
+name: Comprobar PDF de texto
+
+# Avisa (cruz roja en GitHub) si algún pdf/N_Refractor_XX_texto.pdf no corresponde a los artículos actuales.
+# Arreglo: python3 tools/generar_texto_pdf.py y subir los PDF junto con tools/texto_pdf_control.json.
+on:
+  push:
+  pull_request:
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Comprobar que los PDF de texto están al día
+        run: python3 tools/generar_texto_pdf.py --comprobar
