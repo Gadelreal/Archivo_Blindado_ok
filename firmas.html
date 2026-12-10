@@ -255,6 +255,21 @@
                     if (opt.dataset.value === val) opt.classList.add('selected');
                     else opt.classList.remove('selected');
                 });
+
+                // Si ya hay resultados en pantalla, que sigan el filtro elegido
+                if (selectedAuthorId && resultadosVisibles()) renderResultsBase();
+            }
+
+            function resultadosVisibles() {
+                const seccion = document.querySelector('.section-results');
+                return !!(seccion && seccion.classList.contains('has-results'));
+            }
+
+            function ocultarResultados() {
+                const seccion = document.querySelector('.section-results');
+                resultsContainer.innerHTML = '';
+                resultsEmpty.style.display = 'none';
+                if (seccion) seccion.classList.remove('has-results');
             }
 
             function renderFeatured() {
@@ -298,6 +313,9 @@
 
                 if (autoClick) {
                     renderResults();
+                } else if (resultadosVisibles()) {
+                    // Ya había resultados: se actualizan al autor elegido, sin desplazar la página
+                    renderResultsBase();
                 }
             }
 
@@ -311,9 +329,12 @@
                 const filtered = allAutores.filter(a => a.nombre.toLowerCase().includes(val));
                 renderAuthorDropdown(filtered);
                 authorSearchWrapper.classList.add('is-open');
-                if (!val) {
+                const elegido = selectedAuthorId ? allAutores.find(a => a.id === selectedAuthorId) : null;
+                if (!val || (elegido && elegido.nombre.toLowerCase() !== val)) {
                     selectedAuthorId = null;
                     btnVerArticulos.disabled = true;
+                    // Los resultados que quedan en pantalla serían de otro autor: se retiran
+                    ocultarResultados();
                 }
             };
 
