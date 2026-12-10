@@ -158,7 +158,7 @@ class PublicationCard extends HTMLElement {
             <a href="${link}" class="pub-card">
                 <div class="pub-cover-wrapper">
                     <img src="${image}" alt="Portada Edición ${number}" class="pub-cover" loading="lazy">
-                    <img src="./images/Onmouse.svg" alt="" class="pub-hover-icon" loading="lazy">
+                    <img src="./images/Onmouse.svg?v=2" alt="" class="pub-hover-icon" loading="lazy">
                 </div>
                 <div class="pub-info">
                     <h2 class="pub-issue">${number}</h2>
@@ -183,7 +183,7 @@ class ArtefactCard extends HTMLElement {
             <div class="pub-card artefact-card-link" style="cursor: pointer;" tabindex="0" role="button">
                 <div class="pub-cover-wrapper">
                     <img src="${image}" alt="${title}" class="pub-cover" loading="lazy">
-                    <img src="./images/Onmouse_3.svg" alt="" class="pub-hover-icon" loading="lazy">
+                    <img src="./images/Onmouse_3.svg?v=2" alt="" class="pub-hover-icon" loading="lazy">
                 </div>
                 <div class="pub-info">
                     <h2 class="art-title">${title}</h2>
