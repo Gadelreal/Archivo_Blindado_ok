@@ -3084,8 +3084,9 @@ issue-selector {
     height: 100%;
   }
   .ficha-nav-movil .hero-nav-selector {
-    min-width: 72px;
+    min-width: 88px;
     gap: 6px;
+    white-space: nowrap;
     justify-content: center;
     border: none;
   }
