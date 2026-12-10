@@ -3015,3 +3015,12 @@ issue-selector {
   font-weight: 400;
   color: #667085;
 }
+
+
+/* Foco visible con teclado: portada, miniatura y cuadros de página de la ficha */
+.pub-card-ficha:focus-visible,
+.minificha-image-box:focus-visible,
+.page-preview-box:focus-visible {
+  outline: 2px solid var(--text-active, #E30613);
+  outline-offset: 3px;
+}

@@ -198,7 +198,7 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
                     <path d="M17.5 17.5L13.875 13.875M9.16667 6.66667V11.6667M6.66667 9.16667H11.6667M15.8333 9.16667C15.8333 12.8486 12.8486 15.8333 9.16667 15.8333C5.48477 15.8333 2.5 12.8486 2.5 9.16667C2.5 5.48477 5.48477 2.5 9.16667 2.5C12.8486 2.5 15.8333 5.48477 15.8333 9.16667Z" stroke="currentColor" stroke-width="1.66667" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
             `;
-            box.addEventListener('click', () => {
+            hacerPulsable(box, `Ver página ${page.pagina} de ${titleText}`, () => {
                 if (viewer) viewer.open(`./pdf/N_Refractor_${strNum}.pdf#page=${page.pagina}`);
             });
             previewContainer.appendChild(box);
@@ -210,12 +210,12 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
 
     const mainThumb = document.getElementById('mainThumbWrapper');
     if (mainThumb && viewer) {
-        mainThumb.onclick = () => viewer.open(defaultPdf);
+        hacerPulsable(mainThumb, `Ver portada de ${titleText}`, () => viewer.open(defaultPdf));
     }
 
     const miniThumb = document.getElementById('miniThumbWrapper');
     if (miniThumb && viewer) {
-        miniThumb.onclick = () => viewer.open(defaultPdf);
+        hacerPulsable(miniThumb, `Ver portada de ${titleText}`, () => viewer.open(defaultPdf));
     }
 
     const btnMainDetail = document.getElementById('btnMainDetail');
@@ -361,4 +361,21 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
             });
         });
     }
+}
+
+
+/**
+ * Hace que un elemento se pueda usar con el teclado como un botón:
+ * recibe el foco con Tab, tiene nombre para lectores de pantalla y se abre con Intro o espacio.
+ */
+function hacerPulsable(el, etiqueta, accion) {
+    el.setAttribute('role', 'button');
+    el.setAttribute('tabindex', '0');
+    el.setAttribute('aria-label', etiqueta);
+    el.onclick = accion;
+    el.onkeydown = (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        accion();
+    };
 }

@@ -1012,6 +1012,7 @@ class PdfViewer extends HTMLElement {
         }
 
         this.currentPdfUrl = actualUrl;
+        this._opener = document.activeElement;
         this.modal.classList.add('is-open');
         this.errorContainer.style.display = 'none';
         this.pagesContainer.style.display = 'flex';
@@ -1261,6 +1262,13 @@ class PdfViewer extends HTMLElement {
         document.body.style.overflow = '';
         document.documentElement.style.overflow = '';
         window.scrollTo({ top: this.lockedScrollY, behavior: 'instant' });
+
+        // Devuelve el foco al elemento desde el que se abrió el visor
+        const opener = this._opener;
+        this._opener = null;
+        if (opener && opener !== document.body && document.contains(opener) && typeof opener.focus === 'function') {
+            opener.focus({ preventScroll: true });
+        }
     }
 
     onZoomIn() {
