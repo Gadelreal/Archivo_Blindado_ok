@@ -36,6 +36,8 @@ async function switchIssue(targetId, updateHistory = true) {
     const prevEjemplar = currentIndex > 0 ? orderedEjemplares[currentIndex - 1] : null;
     const nextEjemplar = currentIndex < orderedEjemplares.length - 1 ? orderedEjemplares[currentIndex + 1] : null;
 
+    window.__navNumeros = { prev: prevEjemplar ? prevEjemplar.id : null, next: nextEjemplar ? nextEjemplar.id : null };
+
     document.querySelectorAll('.hero-nav-group').forEach(group => {
         const buttons = group.querySelectorAll('.hero-nav-btn');
         if (buttons.length >= 2) {
@@ -290,6 +292,8 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
     if (issueComp) issueComp.setAttribute('current', strNum);
     const miniIssueComp = document.getElementById('miniIssueSelectorComponent');
     if (miniIssueComp) miniIssueComp.setAttribute('current', strNum);
+    const mobileIssueComp = document.getElementById('mobileIssueSelectorComponent');
+    if (mobileIssueComp) mobileIssueComp.setAttribute('current', strNum);
 
     // Filtrar y agrupar artículos por página
     const issueArticles = allArticles.filter(a => a.numero === strNum);
@@ -379,3 +383,39 @@ function hacerPulsable(el, etiqueta, accion) {
         accion();
     };
 }
+
+
+/**
+ * Swipe horizontal en móvil y tablet: deslizar a la izquierda pasa al número siguiente
+ * y a la derecha al anterior. Solo actúa en la zona de portada y título.
+ */
+(function activarSwipe() {
+    const zonas = document.querySelectorAll('.hero-ficha, .section-ficha');
+    if (!zonas.length) return;
+    let inicio = null;
+
+    const esControl = (el) => el.closest('issue-selector, download-dropdown, pdf-viewer, button, a, input, select, textarea, .page-preview-box');
+
+    zonas.forEach(zona => {
+        zona.addEventListener('touchstart', (e) => {
+            if (!window.matchMedia('(max-width: 768px)').matches) { inicio = null; return; }
+            if (e.touches.length !== 1 || esControl(e.target)) { inicio = null; return; }
+            const t = e.touches[0];
+            inicio = { x: t.clientX, y: t.clientY, t: Date.now() };
+        }, { passive: true });
+
+        zona.addEventListener('touchend', (e) => {
+            if (!inicio) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - inicio.x;
+            const dy = t.clientY - inicio.y;
+            const dt = Date.now() - inicio.t;
+            inicio = null;
+            if (dt > 700 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
+            const nav = window.__navNumeros;
+            if (!nav || !window.switchIssue) return;
+            const destino = dx < 0 ? nav.next : nav.prev;
+            if (destino) window.switchIssue(destino);
+        }, { passive: true });
+    });
+})();

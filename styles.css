@@ -3024,3 +3024,86 @@ issue-selector {
   outline: 2px solid var(--text-active, #E30613);
   outline-offset: 3px;
 }
+
+
+/* Botones de Anterior/Siguiente desactivados: se ven apagados y sin cursor de mano */
+.hero-nav-btn:disabled,
+.hero-nav-btn[disabled] {
+  color: #A4A7AE;
+  cursor: default;
+  opacity: 1;
+}
+.hero-nav-btn:disabled:hover,
+.hero-nav-btn[disabled]:hover {
+  color: #A4A7AE;
+  background: transparent;
+}
+
+/* Barra mínima de navegación entre números (móvil y tablet) */
+.ficha-nav-movil {
+  display: none;
+}
+@media (max-width: 768px) {
+  .ficha-nav-movil {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    margin: 20px 0 0;
+  }
+  .ficha-nav-movil .hero-nav-item,
+  .ficha-nav-movil .hero-nav-group {
+    height: 44px;
+    border: 1px solid #D5D7DA;
+    background: var(--bg-white) !important;
+    overflow: visible;
+  }
+  .ficha-nav-movil .hero-nav-item {
+    width: 44px;
+    justify-content: center;
+    align-items: center;
+  }
+  .ficha-nav-movil .hero-nav-group {
+    position: relative;
+  }
+  .ficha-nav-movil .hero-nav-group > .hero-nav-btn {
+    width: 44px;
+    padding: 0 0 3px;
+    font-size: 24px;
+    line-height: 1;
+    border-right: none;
+  }
+  .ficha-nav-movil .hero-nav-group > .hero-nav-btn:first-child {
+    border-right: 1px solid #D5D7DA;
+  }
+  .ficha-nav-movil .hero-nav-group > .hero-nav-btn:last-child {
+    border-left: 1px solid #D5D7DA;
+  }
+  .ficha-nav-movil issue-selector,
+  .ficha-nav-movil .issue-selector-wrapper,
+  .ficha-nav-movil .hero-nav-selector {
+    height: 100%;
+  }
+  .ficha-nav-movil .hero-nav-selector {
+    min-width: 72px;
+    gap: 6px;
+    justify-content: center;
+    border: none;
+  }
+  .ficha-nav-movil + .ficha-actions-row {
+    margin-top: 12px;
+  }
+  .ficha-nav-movil .hero-nav-btn:focus-visible,
+  .ficha-nav-movil .hero-nav-selector:focus-visible {
+    outline: 2px solid var(--text-active, #E30613);
+    outline-offset: 2px;
+  }
+}
+
+/* Zona de swipe de la ficha en móvil: el deslizamiento horizontal lo gestiona la web, no el navegador */
+@media (max-width: 768px) {
+  .hero-ficha,
+  .section-ficha {
+    touch-action: pan-y;
+    overscroll-behavior-x: none;
+  }
+}

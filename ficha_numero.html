@@ -26,7 +26,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/Favicon_32_32.png?v=1">
     <link rel="icon" type="image/png" sizes="64x64" href="images/Favicon_64_64.png?v=1">
     <link rel="shortcut icon" href="images/Favicon_32_32.png?v=1">
-    <link rel="stylesheet" href="./styles.css?v=25">
+    <link rel="stylesheet" href="./styles.css?v=27">
     <script>
         window.goatcounter = {
             path: function(p) { 
@@ -51,8 +51,8 @@
 
                 <div class="hero-nav">
                     <!-- Botón Independiente: Flecha -->
-                    <a href="./index.html" class="hero-nav-btn hero-nav-item">
-                        <img src="./images/ico_arrow-narrow-left.svg" alt="" class="hero-nav-icon">
+                    <a href="./index.html" class="hero-nav-btn hero-nav-item" aria-label="Volver al índice">
+                        <img src="./images/ico_home.svg" alt="" class="hero-nav-icon">
                     </a>
 
                     <!-- Grupo de 2 Botones: Anterior y Siguiente -->
@@ -84,6 +84,18 @@
                                 <h1 class="ficha-title" id="fichaTitle">&nbsp;</h1>
                                 <p class="ficha-subtitle" id="fichaSubtitle"></p>
                                 
+                                <!-- Barra mínima para móvil y tablet (en escritorio se usa la del hero) -->
+                                <nav class="ficha-nav-movil" aria-label="Navegación entre números">
+                                    <a href="./index.html" class="hero-nav-btn hero-nav-item" aria-label="Volver al índice">
+                                        <img src="./images/ico_home.svg" alt="" class="hero-nav-icon">
+                                    </a>
+                                    <div class="hero-nav-group">
+                                        <button class="hero-nav-btn" aria-label="Número anterior">‹</button>
+                                        <issue-selector id="mobileIssueSelectorComponent"></issue-selector>
+                                        <button class="hero-nav-btn" aria-label="Número siguiente">›</button>
+                                    </div>
+                                </nav>
+
                                 <div class="ficha-actions-row">
                                     <button class="btn-ficha-outline" id="btnMainDetail">
                                         <span class="btn-text">Ver detalle</span>
@@ -171,6 +183,6 @@
 
     <script src="./js/components.js?v=23"></script>
     <script src="./js/articulos-comunes.js?v=1"></script>
-    <script src="./js/ficha.js?v=12" defer></script>
+    <script src="./js/ficha.js?v=13" defer></script>
 </body>
 </html>
