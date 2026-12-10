@@ -207,7 +207,7 @@ class ArtefactCard extends HTMLElement {
 
 class DownloadDropdown extends HTMLElement {
     static get observedAttributes() {
-        return ['pdf-url', 'pdf-size', 'pdf-text-size'];
+        return ['pdf-url', 'pdf-size', 'pdf-text-size', 'pdf-text-url'];
     }
 
     connectedCallback() {
@@ -223,7 +223,9 @@ class DownloadDropdown extends HTMLElement {
         const btnClass = this.getAttribute('btn-class') || 'btn-download';
         const pdfUrl = this.getAttribute('pdf-url') || '#';
         const pdfSize = this.getAttribute('pdf-size') || '2.94 MB';
-        const pdfTextSize = this.getAttribute('pdf-text-size') || '156 KB';
+        const pdfTextSize = this.getAttribute('pdf-text-size') || (this.getAttribute('pdf-text-url') ? '' : '156 KB');
+        // Si hay un PDF de texto ya preparado (pdf/N_Refractor_XX_texto.pdf) se descarga tal cual; si no (portada general), se genera al momento.
+        const pdfTextUrl = this.getAttribute('pdf-text-url') || '';
 
         this.innerHTML = `
         <div class="download-wrapper" id="downloadWrapper">
@@ -238,9 +240,9 @@ class DownloadDropdown extends HTMLElement {
                     <img src="./images/ico_image.svg" class="item-icon" alt="">
                     <span class="item-text">Imágenes en PDF (${pdfSize})</span>
                 </a>
-                <a href="#" class="dropdown-item" id="downloadTextPdf">
+                <a href="${pdfTextUrl || '#'}" class="dropdown-item" id="downloadTextPdf"${pdfTextUrl ? ' download' : ''}>
                     <img src="./images/ico_text.svg" class="item-icon" alt="">
-                    <span class="item-text">Texto en PDF (${pdfTextSize})</span>
+                    <span class="item-text">Texto en PDF${pdfTextSize ? ` (${pdfTextSize})` : ''}</span>
                 </a>
             </div>
         </div>
@@ -263,7 +265,7 @@ class DownloadDropdown extends HTMLElement {
 
             // Handle Text PDF Generation
             const textPdfLink = this.querySelector('#downloadTextPdf');
-            if (textPdfLink) {
+            if (textPdfLink && !pdfTextUrl) {
                 textPdfLink.addEventListener('click', (e) => {
                     e.preventDefault();
                     e.stopPropagation();

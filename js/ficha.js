@@ -169,11 +169,12 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
     // Atributos de los botones de descarga
     const pdfUrl = `./pdf/N_Refractor_${strNum}.pdf`;
     const pdfSize = ejemplar.peso_pdf || '2.94 MB';
-    const pdfTextSize = ejemplar.peso_pdf_texto || '156 KB';
+    const pdfTextSize = ejemplar.peso_pdf_texto || '';
     document.querySelectorAll('download-dropdown').forEach(dd => {
         dd.setAttribute('pdf-url', pdfUrl);
         dd.setAttribute('pdf-size', pdfSize);
         dd.setAttribute('pdf-text-size', pdfTextSize);
+        dd.setAttribute('pdf-text-url', `./pdf/N_Refractor_${strNum}_texto.pdf`);
     });
 
     // Minificha inferior

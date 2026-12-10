@@ -1,0 +1,11 @@
+#!/bin/sh
+# NORMA: los PDF de texto (pdf/N_Refractor_XX_texto.pdf) deben corresponder a los artículos actuales.
+# Si cambia un artículo, un autor, un dato del número o el diseño del PDF, hay que regenerarlos:
+#   python3 tools/generar_texto_pdf.py
+raiz="$(git rev-parse --show-toplevel)"
+cd "$raiz" || exit 1
+if ! python3 tools/generar_texto_pdf.py --comprobar; then
+  echo ""
+  echo "SUBIDA BLOQUEADA: los PDF de texto no están al día con los artículos."
+  exit 1
+fi
