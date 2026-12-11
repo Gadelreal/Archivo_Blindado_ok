@@ -18,9 +18,6 @@
     // Único artículo que lleva la entradilla «por los refractarios,»
     const ARTICULO_CON_ENTRADILLA = 'A_R_01_01_la_idea_es_la_accion';
 
-    // Números que llevan, bajo cada artículo, «Copiar enlace» y «Citar» (prueba: de momento solo el 01).
-    const NUMEROS_CON_ACCIONES = ['01'];
-
     const URL_WEB = 'https://archivoblindado.org/';
     let datosAcciones = { articulos: [], publicacion: null };
 
@@ -63,12 +60,11 @@
         return html;
     }
 
-    // Línea inferior del artículo: etiqueta de autor, etiqueta del número y «Ver artículo en PDF».
-    // En los números de NUMEROS_CON_ACCIONES se añaden «Copiar enlace» y «Citar», con otro aspecto.
+    // Línea inferior del artículo: etiqueta de autor, etiqueta del número y las acciones
+    // «Ver artículo en PDF», «Copiar enlace» y «Citar».
     function lineaInferior(todos, art, nombreAutor, pdfUrl, opciones) {
         const etiqueta = (nombreAutor && art.autor_id) ? etiquetaAutor(todos, art.autor_id, nombreAutor, opciones) : '';
-        if (NUMEROS_CON_ACCIONES.includes(art.numero)) {
-            return `
+        return `
                         <div class="art-tag-footer">
                             ${etiqueta}
                             <div class="author-tag">Refractor ${art.numero}</div>
@@ -77,18 +73,6 @@
                                 <button type="button" class="art-accion" data-accion="enlace" data-art="${art.id}">Copiar enlace</button>
                                 <button type="button" class="art-accion" data-accion="cita" data-art="${art.id}">Citar</button>
                             </div>
-                        </div>`;
-        }
-        return `
-                        <div class="art-tag-footer">
-                            ${etiqueta}
-                            <div class="author-tag">Refractor ${art.numero}</div>
-                            <button class="btn-text-red btn-ver-pdf" data-url="${pdfUrl}">
-                                Ver artículo en PDF 
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                                </svg>
-                            </button>
                         </div>`;
     }
 
