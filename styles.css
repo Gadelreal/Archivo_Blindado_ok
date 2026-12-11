@@ -3108,3 +3108,51 @@ issue-selector {
     overscroll-behavior-x: none;
   }
 }
+
+
+/* Acciones bajo cada artículo (Ver artículo en PDF, Copiar enlace, Citar): texto gris subrayado, sin iconos */
+.pub-article { scroll-margin-top: 24px; }
+.art-acciones {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-left: 14px;
+  border-left: 1px solid #D0D5DD;
+}
+.art-accion {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: var(--font-base);
+  font-size: 14px;
+  font-weight: 600;
+  color: #344054;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: #D0D5DD;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s ease;
+}
+.art-accion:hover { text-decoration-color: #344054; }
+.art-accion:focus-visible {
+  outline: 2px solid var(--text-active, #E30613);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .art-acciones {
+    border-left: 0;
+    padding-left: 0;
+    flex-basis: 100%;
+    gap: 16px;
+    margin-top: 2px;
+  }
+}
+.aviso-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

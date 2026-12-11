@@ -28,7 +28,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="images/Favicon_32_32.png?v=1">
     <link rel="icon" type="image/png" sizes="64x64" href="images/Favicon_64_64.png?v=1">
     <link rel="shortcut icon" href="images/Favicon_32_32.png?v=1">
-    <link rel="stylesheet" href="./styles.css?v=28">
+    <link rel="stylesheet" href="./styles.css?v=29">
     <script>
         window.goatcounter = {
             path: function(p) { 
@@ -119,7 +119,7 @@
     <pdf-viewer></pdf-viewer>
 
     <script src="./js/components.js?v=24"></script>
-    <script src="./js/articulos-comunes.js?v=1"></script>
+    <script src="./js/articulos-comunes.js?v=2"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
             const authorInput = document.getElementById('authorInput');
@@ -154,6 +154,7 @@
                     const publicacionData = await resPublicacion.json();
                     allAutores = publicacionData.autores || [];
                     allPublicaciones = publicacionData.ejemplares || [];
+                    ArticulosComunes.configurarAcciones({ articulos: allArticulos, publicacion: publicacionData });
 
                     processAuthors();
                     populateNumbers();
@@ -462,7 +463,7 @@
                         const signatureHtml = ArticulosComunes.firmaGenerada(art, author.nombre);
 
                         articlesHtml += `
-                            <article class="pub-article">
+                            <article class="pub-article" id="${art.id}">
                                 <h3 class="art-title">${art.titulo}</h3>
                                 ${subtitleHtml}
                                 <div class="art-body">

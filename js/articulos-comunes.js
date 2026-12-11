@@ -18,6 +18,12 @@
     // Único artículo que lleva la entradilla «por los refractarios,»
     const ARTICULO_CON_ENTRADILLA = 'A_R_01_01_la_idea_es_la_accion';
 
+    // Números que llevan, bajo cada artículo, «Copiar enlace» y «Citar» (prueba: de momento solo el 01).
+    const NUMEROS_CON_ACCIONES = ['01'];
+
+    const URL_WEB = 'https://archivoblindado.org/';
+    let datosAcciones = { articulos: [], publicacion: null };
+
     function contarArticulos(todos, autorId) {
         return todos.filter(a => a.autor_id === autorId).length;
     }
@@ -58,8 +64,21 @@
     }
 
     // Línea inferior del artículo: etiqueta de autor, etiqueta del número y «Ver artículo en PDF».
+    // En los números de NUMEROS_CON_ACCIONES se añaden «Copiar enlace» y «Citar», con otro aspecto.
     function lineaInferior(todos, art, nombreAutor, pdfUrl, opciones) {
         const etiqueta = (nombreAutor && art.autor_id) ? etiquetaAutor(todos, art.autor_id, nombreAutor, opciones) : '';
+        if (NUMEROS_CON_ACCIONES.includes(art.numero)) {
+            return `
+                        <div class="art-tag-footer">
+                            ${etiqueta}
+                            <div class="author-tag">Refractor ${art.numero}</div>
+                            <div class="art-acciones">
+                                <button type="button" class="art-accion btn-ver-pdf" data-url="${pdfUrl}">Ver artículo en PDF</button>
+                                <button type="button" class="art-accion" data-accion="enlace" data-art="${art.id}">Copiar enlace</button>
+                                <button type="button" class="art-accion" data-accion="cita" data-art="${art.id}">Citar</button>
+                            </div>
+                        </div>`;
+        }
         return `
                         <div class="art-tag-footer">
                             ${etiqueta}
@@ -73,5 +92,93 @@
                         </div>`;
     }
 
-    window.ArticulosComunes = { contarArticulos, etiquetaAutor, firmaGenerada, lineaInferior };
+    // Dirección propia de un artículo: abre su número y baja hasta él.
+    function enlaceArticulo(art) {
+        return `${URL_WEB}ficha_numero.html?id=N_Refractor_${art.numero}#${art.id}`;
+    }
+
+    // Cita en texto plano, con los datos tal como están en la web (autor y título como en el impreso).
+    function citaArticulo(art, nombreAutor, ejemplar) {
+        const autor = (nombreAutor || art.autor || '').trim();
+        const paginas = String(art.pagina);
+        const pag = /[\s,\-]/.test(paginas) ? `pp. ${paginas}` : `p. ${paginas}`;
+        const fecha = ejemplar && ejemplar.fecha_publicacion ? `, ${ejemplar.fecha_publicacion}` : '';
+        return `${autor ? autor + '. ' : ''}«${art.titulo}». Refractor, nº ${art.numero}${fecha}, ${pag}. Archivo Blindado, ${enlaceArticulo(art)}`;
+    }
+
+    function copiarTexto(texto) {
+        if (navigator.clipboard && window.isSecureContext) {
+            return navigator.clipboard.writeText(texto);
+        }
+        return new Promise((resolve, reject) => {
+            const t = document.createElement('textarea');
+            t.value = texto;
+            t.setAttribute('readonly', '');
+            t.style.position = 'absolute';
+            t.style.left = '-9999px';
+            document.body.appendChild(t);
+            t.select();
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            document.body.removeChild(t);
+            ok ? resolve() : reject(new Error('No se pudo copiar'));
+        });
+    }
+
+    function avisar(boton, mensaje) {
+        if (boton.dataset.textoOriginal === undefined) boton.dataset.textoOriginal = boton.textContent;
+        boton.textContent = mensaje;
+        let aviso = document.getElementById('avisoAcciones');
+        if (!aviso) {
+            aviso = document.createElement('div');
+            aviso.id = 'avisoAcciones';
+            aviso.className = 'aviso-sr';
+            aviso.setAttribute('role', 'status');
+            document.body.appendChild(aviso);
+        }
+        aviso.textContent = mensaje;
+        clearTimeout(boton._temporizador);
+        boton._temporizador = setTimeout(() => {
+            boton.textContent = boton.dataset.textoOriginal;
+            delete boton.dataset.textoOriginal;
+        }, 2200);
+    }
+
+    // Da los datos a los botones «Copiar enlace» y «Citar» y los activa (una sola vez por página).
+    function configurarAcciones(datos) {
+        datosAcciones = datos;
+        if (configurarAcciones.hecho) return;
+        configurarAcciones.hecho = true;
+        document.addEventListener('click', (e) => {
+            const boton = e.target.closest('.art-accion[data-accion]');
+            if (!boton) return;
+            const art = datosAcciones.articulos.find(a => a.id === boton.dataset.art);
+            if (!art) return;
+            let texto = enlaceArticulo(art);
+            let hecho = 'Enlace copiado';
+            if (boton.dataset.accion === 'cita') {
+                const pub = datosAcciones.publicacion || {};
+                const ejemplar = (pub.ejemplares || []).find(x => x.numero === art.numero);
+                const autorObj = (pub.autores || []).find(x => x.id === art.autor_id);
+                texto = citaArticulo(art, autorObj ? autorObj.nombre : art.autor, ejemplar);
+                hecho = 'Cita copiada';
+            }
+            copiarTexto(texto).then(() => avisar(boton, hecho)).catch(() => avisar(boton, 'No se pudo copiar'));
+        });
+    }
+
+    // Si la dirección trae «#id-del-artículo», baja hasta él una vez pintados los artículos.
+    function irAlArticuloDelEnlace() {
+        const id = decodeURIComponent((window.location.hash || '').slice(1));
+        if (!id) return;
+        const bajar = () => {
+            const el = document.getElementById(id);
+            if (el) el.scrollIntoView({ block: 'start' });
+        };
+        bajar();
+        setTimeout(bajar, 400);
+        window.addEventListener('load', bajar, { once: true });
+    }
+
+    window.ArticulosComunes = { contarArticulos, etiquetaAutor, firmaGenerada, lineaInferior, configurarAcciones, irAlArticuloDelEnlace, citaArticulo, enlaceArticulo };
 })();

@@ -238,6 +238,7 @@ function renderFicha(ejemplar, strNum, thumbnailPath, titleText, viewer) {
 function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, viewer) {
     const AC = window.ArticulosComunes;
     const contarArticulos = id => AC.contarArticulos(allArticles, id);
+    AC.configurarAcciones({ articulos: allArticles, publicacion: pubData });
     const metaPagesText = ejemplar.paginas_procesadas === 1 ? '1 página' : `${ejemplar.paginas_procesadas} páginas`;
 
     // Encabezado de la sección de artículos
@@ -335,7 +336,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 const signatureHtml = AC.firmaGenerada(art, authorName);
 
                 articlesHtml += `
-                    <article class="pub-article">
+                    <article class="pub-article" id="${art.id}">
                         <h3 class="art-title">${art.titulo}</h3>
                         ${subtitleHtml}
                         <div class="art-body">
@@ -365,6 +366,7 @@ function renderArticulos(allArticles, ejemplar, strNum, titleText, pubData, view
                 });
             });
         });
+        AC.irAlArticuloDelEnlace();
     }
 }
 
